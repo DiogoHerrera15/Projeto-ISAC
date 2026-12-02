@@ -43,8 +43,6 @@ export async function getOrderFor(db, id, session) {
     ...order,
     itens: items,
     valor_total: sum(items, 'subtotal'),
-    comissao_isac: sum(items, 'valor_comissao'),
-    valor_vendedores: sum(items, 'valor_vendedor'),
     visao: 'vendedor',
   }
 }

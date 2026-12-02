@@ -34,10 +34,9 @@ test('admin confirma apenas pendente, sem nova baixa e sem alterar histórico', 
   const p = await c.anonimo().get(`/api/v1/produtos/${c.ids.produtoA}`).expect(200)
   assert.equal(p.body.data.estoque, 1)
   await c.como('admin').patch('/api/v1/admin/configuracoes/comissao')
-    .send({ percentual_comissao: '10.00' }).expect(200)
+    .send({ percentual_comissao: '10.00' }).expect(404)
   const old = await c.como('cliente').get('/api/v1/pedidos').expect(200)
-  assert.equal(old.body.data[0].comissao_isac, '2.50')
-  assert.equal(old.body.data[0].itens[0].percentual_comissao, '5.00')
+  assert.equal(old.body.data[0].valor_total, '50.00')
 })
 
 test('corrida entre confirmar e cancelar tem um vencedor', async (t) => {

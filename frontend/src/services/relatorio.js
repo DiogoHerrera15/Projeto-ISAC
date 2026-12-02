@@ -22,10 +22,10 @@ function proximoPeriodo(dia, agrupar) {
   return paraDia(d)
 }
 
-const zerado = () => ({ pedidos: 0, valor_total: 0, comissao_isac: 0, valor_vendedores: 0 })
+const zerado = () => ({ pedidos: 0, valor_total: 0 })
 
 function arredondar(linha) {
-  for (const campo of ['valor_total', 'comissao_isac', 'valor_vendedores']) linha[campo] = centavos(linha[campo])
+  for (const campo of ['valor_total']) linha[campo] = centavos(linha[campo])
   return linha
 }
 
@@ -42,14 +42,10 @@ export function montarRelatorio(pedidos, { de = '', ate = '', agrupar = 'dia' } 
   for (const p of vendas) {
     totais.pedidos += 1
     totais.valor_total += p.valor_total
-    totais.comissao_isac += p.comissao_isac
-    totais.valor_vendedores += p.valor_vendedores
     const chave = inicioDoPeriodo(p.dia, agrupar)
     const periodo = periodos.get(chave) || zerado()
     periodo.pedidos += 1
     periodo.valor_total += p.valor_total
-    periodo.comissao_isac += p.comissao_isac
-    periodo.valor_vendedores += p.valor_vendedores
     periodos.set(chave, periodo)
     const pedidosDaLoja = new Set()
     for (const i of p.itens) {
@@ -57,8 +53,6 @@ export function montarRelatorio(pedidos, { de = '', ate = '', agrupar = 'dia' } 
       if (!pedidosDaLoja.has(i.loja_id)) loja.pedidos += 1
       pedidosDaLoja.add(i.loja_id)
       loja.valor_total += i.subtotal
-      loja.comissao_isac += i.valor_comissao
-      loja.valor_vendedores += i.valor_vendedor
       lojas.set(i.loja_id, loja)
     }
   }
@@ -75,6 +69,6 @@ export function montarRelatorio(pedidos, { de = '', ate = '', agrupar = 'dia' } 
   }
   const por_loja = [...lojas.values()]
     .map(arredondar)
-    .sort((a, b) => b.comissao_isac - a.comissao_isac || a.nome.localeCompare(b.nome))
+    .sort((a, b) => b.valor_total - a.valor_total || a.nome.localeCompare(b.nome))
   return { de: de || null, ate: ate || null, agrupar, totais: arredondar(totais), por_periodo, por_loja }
 }

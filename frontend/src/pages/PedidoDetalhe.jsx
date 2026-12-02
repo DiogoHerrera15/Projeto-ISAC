@@ -87,10 +87,8 @@ export default function PedidoDetalhe() {
   const porLoja = useMemo(() => {
     const grupos = new Map()
     for (const i of pedido?.itens ?? []) {
-      const g = grupos.get(i.loja_id) || { nome: i.loja?.nome || 'Loja', id: i.loja_id, subtotal: 0, comissao: 0, vendedor: 0 }
+      const g = grupos.get(i.loja_id) || { nome: i.loja?.nome || 'Loja', id: i.loja_id, subtotal: 0 }
       g.subtotal += i.subtotal
-      g.comissao += i.valor_comissao
-      g.vendedor += i.valor_vendedor
       grupos.set(i.loja_id, g)
     }
     return [...grupos.values()]
@@ -182,10 +180,7 @@ export default function PedidoDetalhe() {
               </div>
               <div className="sm:text-right">
                 <p className="font-bold tabular-nums">{formatarMoeda(i.subtotal)}</p>
-                <p className="text-sm text-tinta-suave tabular-nums">
-                  ISAC {formatarMoeda(i.valor_comissao)} ({i.percentual_comissao.toLocaleString('pt-BR')}%) · loja{' '}
-                  {formatarMoeda(i.valor_vendedor)}
-                </p>
+                <p className="text-sm text-tinta-suave">Todo para a loja</p>
               </div>
             </li>
           ))}
@@ -200,12 +195,12 @@ export default function PedidoDetalhe() {
             <dd className="font-display text-4xl font-black tabular-nums">{formatarMoeda(pedido.valor_total)}</dd>
           </div>
           <div className="border-l-4 border-maracuja pl-4">
-            <dt className="text-tinta-suave">Comissão do ISAC</dt>
-            <dd className="font-display text-4xl font-black tabular-nums">{formatarMoeda(pedido.comissao_isac)}</dd>
+            <dt className="text-tinta-suave">Comissão</dt>
+            <dd className="font-display text-4xl font-black tabular-nums">{formatarMoeda(0)}</dd>
           </div>
           <div className="border-l-4 border-linha pl-4">
             <dt className="text-tinta-suave">{vendedor ? 'Você recebe' : 'Para as lojas'}</dt>
-            <dd className="font-display text-4xl font-black tabular-nums">{formatarMoeda(pedido.valor_vendedores)}</dd>
+            <dd className="font-display text-4xl font-black tabular-nums">{formatarMoeda(pedido.valor_total)}</dd>
           </div>
         </dl>
         {pedido.status === 'pendente' && (
@@ -222,8 +217,6 @@ export default function PedidoDetalhe() {
               <thead className="text-tinta-suave border-b-2 border-linha">
                 <tr>
                   <th className="py-2 font-normal">Loja</th>
-                  <th className="py-2 font-normal text-right">Subtotal</th>
-                  <th className="py-2 font-normal text-right">ISAC</th>
                   <th className="py-2 font-normal text-right">Loja recebe</th>
                 </tr>
               </thead>
@@ -232,8 +225,6 @@ export default function PedidoDetalhe() {
                   <tr key={g.id} className="border-b border-linha">
                     <td className="py-2">{g.nome}</td>
                     <td className="py-2 text-right tabular-nums">{formatarMoeda(g.subtotal)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatarMoeda(g.comissao)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatarMoeda(g.vendedor)}</td>
                   </tr>
                 ))}
               </tbody>

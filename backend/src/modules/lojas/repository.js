@@ -28,7 +28,7 @@ export async function listSales(db, userId, { limit, offset }) {
   const { rows } = await db.query(
     `select i.pedido_id, p.criado_em, p.status, pf.nome as cliente_nome,
      pf.telefone as cliente_telefone, i.nome_produto as produto_nome,
-     i.quantidade, i.subtotal, i.valor_comissao, i.valor_vendedor
+     i.quantidade, i.subtotal
      from pedido_itens i join lojas l on l.id = i.loja_id
      join pedidos p on p.id = i.pedido_id join perfis pf on pf.id = p.cliente_id
      where l.vendedor_id = $1 order by p.criado_em desc, i.id desc limit $2 offset $3`,

@@ -74,27 +74,21 @@ export async function lockStoresAndProducts(db, productIds) {
   return { stores: stores.rows, products: products.rows }
 }
 
-export async function commissionRate(db) {
-  const { rows } = await db.query('select percentual_comissao from configuracoes where id = 1')
-  return rows[0]?.percentual_comissao || null
-}
-
-export async function createOrder(db, userId, key, total, commission, seller) {
+export async function createOrder(db, userId, key, total) {
   const { rows } = await db.query(
-    `insert into pedidos(cliente_id, chave_checkout, valor_total, comissao_isac, valor_vendedores)
-     values ($1, $2, $3, $4, $5) returning id`,
-    [userId, key, total, commission, seller],
+    `insert into pedidos(cliente_id, chave_checkout, valor_total)
+     values ($1, $2, $3) returning id`,
+    [userId, key, total],
   )
   return rows[0].id
 }
 
-export async function addOrderItem(db, orderId, product, quantity, values, percentage) {
+export async function addOrderItem(db, orderId, product, quantity, subtotal) {
   await db.query(
     `insert into pedido_itens(pedido_id, produto_id, loja_id, nome_produto, quantidade,
-     preco_unitario, subtotal, percentual_comissao, valor_comissao, valor_vendedor)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [orderId, product.id, product.loja_id, product.nome, quantity, product.preco,
-      values.subtotal, percentage, values.comissao, values.vendedor],
+     preco_unitario, subtotal)
+     values ($1, $2, $3, $4, $5, $6, $7)`,
+    [orderId, product.id, product.loja_id, product.nome, quantity, product.preco, subtotal],
   )
 }
 

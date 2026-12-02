@@ -18,6 +18,8 @@ import Conta from './pages/Conta'
 import MinhaLoja from './pages/MinhaLoja'
 import Admin from './pages/Admin'
 import Servidor from './pages/Servidor'
+import Planos from './pages/Planos'
+import Gratuidade from './pages/Gratuidade'
 import NaoEncontrada from './pages/NaoEncontrada'
 
 export default function App() {
@@ -41,6 +43,8 @@ export default function App() {
               <Route path="conta" element={<Protegida><Conta /></Protegida>} />
               <Route path="minha-loja" element={<Protegida><MinhaLoja /></Protegida>} />
               <Route path="admin" element={<Protegida admin><Admin /></Protegida>} />
+              <Route path="planos" element={<Planos />} />
+              <Route path="planos/gratuidade" element={<Gratuidade />} />
               <Route path="servidor" element={<Servidor />} />
               <Route path="*" element={<NaoEncontrada />} />
             </Route>

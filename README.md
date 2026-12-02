@@ -1,9 +1,9 @@
 # ISAC Market
 
-**Marketplace comunitário com geração de receita para o ISAC**
+**Marketplace comunitário mantido por assinaturas, sem comissão sobre as vendas**
 
 > **Status:** projeto acadêmico em desenvolvimento — primeira versão (MVP).  
-> **Foco:** oferecer uma vitrine digital a pequenos vendedores da comunidade do Cabo e demonstrar um modelo de sustentabilidade financeira para o ISAC por meio de comissões sobre vendas confirmadas.
+> **Foco:** oferecer uma vitrine digital a pequenos vendedores da comunidade do Cabo e demonstrar um modelo de sustentabilidade financeira para o ISAC por meio de assinaturas mensais (plano básico e avançado para quem compra e para quem vende), com gratuidade para famílias de baixa renda.
 
 ## Sumário
 
@@ -27,7 +27,7 @@ O **ISAC Market** é uma proposta de plataforma web que reúne, em um único amb
 A iniciativa busca responder a duas necessidades:
 
 1. **Visibilidade para os vendedores locais:** facilitar a divulgação de produtos, preços e informações em uma vitrine digital acessível.
-2. **Possibilidade de receita para o ISAC:** demonstrar um modelo de comissão sobre vendas confirmadas que poderá contribuir para as atividades da instituição.
+2. **Possibilidade de receita para o ISAC:** demonstrar um modelo de assinaturas que poderá contribuir para as atividades da instituição. Por questões jurídicas, o ISAC não fica com parte das vendas: quem vende recebe 100% do valor.
 
 O projeto está sendo desenvolvido como **protótipo acadêmico**. Suas regras e funcionalidades poderão ser ajustadas após a validação dos requisitos com o professor e o ISAC.
 
@@ -36,8 +36,8 @@ O projeto está sendo desenvolvido como **protótipo acadêmico**. Suas regras e
 - Disponibilizar um catálogo de produtos de diferentes vendedores.
 - Permitir que vendedores cadastrem e gerenciem seus produtos.
 - Oferecer carrinho de compras e registro de pedidos.
-- Registrar pedidos e calcular a comissão correspondente ao ISAC.
-- Disponibilizar informações de pedidos, produtos e comissões para acompanhamento administrativo.
+- Oferecer assinaturas (Básico e Avançado) para compradores e vendedores, com gratuidade para baixa renda.
+- Disponibilizar informações de pedidos, produtos, vendas e assinaturas para acompanhamento administrativo.
 - Construir uma base simples, organizada e preparada para futuras melhorias.
 
 ## Como o ISAC Market funciona
@@ -48,28 +48,27 @@ O funcionamento proposto envolve três participantes principais:
 |---|---|
 | **Vendedor** | Cadastra sua loja e publica produtos com nome, descrição, preço e foto. |
 | **Cliente** | Consulta o catálogo, adiciona produtos ao carrinho e registra um pedido. |
-| **Administrador (ISAC)** | Acompanha produtos, pedidos e comissões; no protótipo, confirma o pagamento de forma simulada. |
+| **Administrador (ISAC)** | Acompanha produtos, pedidos, vendas e assinaturas; libera a gratuidade aprovada; no protótipo, confirma o pagamento de forma simulada. |
 
 **Fluxo básico:**
 
 1. O vendedor realiza o cadastro e publica seus produtos.
 2. O cliente navega pelo catálogo e adiciona itens ao carrinho.
 3. Ao finalizar a compra, o sistema cria um **pedido pendente**.
-4. O valor dos itens e a comissão do ISAC ficam registrados no pedido.
+4. O preço de cada item fica registrado no pedido; o valor é todo da loja.
 5. Um administrador realiza a **confirmação simulada do pagamento**.
-6. O pedido confirmado passa a compor os totais do painel de vendas e comissões.
+6. O pedido confirmado passa a compor os totais do painel de vendas.
 
-### Exemplo de comissão
+### Assinaturas (valores ilustrativos)
 
-Na proposta, o percentual de **5% é apenas ilustrativo** e depende de validação com os participantes. O banco fornecido utiliza inicialmente essa taxa, que pode ser alterada por um administrador.
+| Público | Básico | Avançado |
+|---|---|---|
+| Quem compra | Vizinho – R$ 4,90/mês | Vizinho+ – R$ 9,90/mês |
+| Quem vende | Banca – R$ 19,90/mês (até 10 produtos) | Loja+ – R$ 39,90/mês (produtos ilimitados) |
 
-| Descrição | Valor |
-|---|---:|
-| Produto vendido | R$ 50,00 |
-| Comissão do ISAC (5%) | R$ 2,50 |
-| Valor correspondente ao vendedor | R$ 47,50 |
+Sem plano, não é possível finalizar compras nem publicar produtos. Famílias inscritas no CadÚnico com renda de até meio salário mínimo por pessoa podem pedir a **gratuidade** pelo formulário em `/planos/gratuidade`: o pedido chega por e-mail, a equipe confere os dados e a administração libera o plano no Painel ISAC (aba *Assinaturas*).
 
-*Os valores não consideram eventuais custos operacionais, taxas ou despesas adicionais. Não há transferência financeira real nesta primeira versão.*
+*Nesta versão as assinaturas são simuladas e ficam salvas no navegador (`frontend/src/services/assinaturas.js`); nenhum valor é cobrado.*
 
 ## Funcionalidades previstas para o MVP
 
@@ -83,8 +82,8 @@ A primeira versão foi delimitada para ser funcional sem depender de integraçõ
 | **Lojas** | Página pública de cada loja (`/lojas/:id`) com descrição e produtos. |
 | **Carrinho** | Inclusão e ajuste de quantidades de produtos. |
 | **Pedidos** | Registro de pedidos, acompanhamento do status e página de detalhe (`/pedidos/:id`) com a divisão entre loja e ISAC, para cliente, vendedora e administração. |
-| **Comissões** | Cálculo automático sobre os itens do pedido. |
-| **Administração** | Consulta de pedidos, produtos e valores de comissão; confirmação simulada; relatório de vendas confirmadas por período e por loja, com gráfico e exportação CSV. |
+| **Assinaturas** | Planos Básico e Avançado para compradores e vendedores, formulário de gratuidade para baixa renda. |
+| **Administração** | Consulta de pedidos e produtos; confirmação simulada; relatório de vendas confirmadas por período e por loja, com gráfico e exportação CSV; assinantes e liberação de gratuidade. |
 
 > **Atenção ao andamento:** o projeto tem hoje um **backend próprio** (API em Node.js com PostgreSQL, coberta por testes automatizados) e um **frontend em React**. O frontend foi ligado ao backend recentemente; o fluxo completo (cadastro, carrinho, pedido, confirmação) ainda está em validação. O frontend também roda sozinho em **modo demonstração**, com dados de exemplo, o que permite apresentar as telas sem servidor.
 
@@ -95,7 +94,7 @@ A primeira versão foi delimitada para ser funcional sem depender de integraçõ
 | **React + Vite** | Interface web e funcionalidades do site. |
 | **Tailwind CSS** | Estilização responsiva para computadores e celulares. |
 | **Capacitor** | Empacota o frontend como aplicativo iOS (pasta `frontend/ios`). |
-| **Node.js 24 + Express 5** | API do backend (`/api/v1`): autenticação por sessão, catálogo, carrinho, pedidos, comissões e administração. |
+| **Node.js 24 + Express 5** | API do backend (`/api/v1`): autenticação por sessão, catálogo, carrinho, pedidos e administração. |
 | **PostgreSQL 17** | Banco de dados do backend (migração em `backend/migrations`). |
 | **SQL legado do Supabase** | Referência histórica em `database/`; não é executado pela aplicação atual. |
 | **Vercel** | Publicação do frontend na internet para apresentação e testes. |
@@ -175,15 +174,15 @@ Todas as rotas ficam em `/api/v1` e respondem JSON no formato `{ "data": ... }` 
 | **Acesso** | `POST /auth/cadastro`, `POST /auth/login`, `GET /auth/sessao`, `POST /auth/logout` |
 | **Senha** | `POST /auth/senha` (logado: senha atual + nova), `POST /auth/recuperacao` (envia o link por e-mail), `POST /auth/redefinicao` (token do link + nova senha) |
 | **Perfil** | `GET/PATCH /perfil` |
-| **Catálogo (público)** | `GET /produtos` (filtros `busca`, `lojaId`, `categoria`, `ordem`=`recentes`/`menor`/`maior`/`nome`, paginação `pagina`/`limite`), `GET /produtos/:id`, `GET /categorias`, `GET /lojas`, `GET /lojas/:id`, `GET /configuracoes/comissao` |
+| **Catálogo (público)** | `GET /produtos` (filtros `busca`, `lojaId`, `categoria`, `ordem`=`recentes`/`menor`/`maior`/`nome`, paginação `pagina`/`limite`), `GET /produtos/:id`, `GET /categorias`, `GET /lojas`, `GET /lojas/:id` |
 | **Carrinho** | `GET /carrinho`, `PUT/DELETE /carrinho/itens/:produtoId` |
 | **Pedidos** | `POST /pedidos` (exige `Idempotency-Key`), `GET /pedidos`, `GET /pedidos/:id` (cliente e administração veem tudo; a vendedora vê só os itens da sua loja), `POST /pedidos/:id/cancelamento` |
 | **Vendedor** | `GET/POST/PATCH /minha-loja`, `GET/POST/PATCH /minha-loja/produtos`, `POST /minha-loja/imagens`, `GET /minha-loja/vendas` |
-| **Administração** | `GET /admin/pedidos`, `POST /admin/pedidos/:id/confirmacao`, `GET/PATCH /admin/lojas`, `GET/PATCH /admin/produtos`, `PATCH /admin/configuracoes/comissao`, `GET /admin/relatorios/vendas?de=AAAA-MM-DD&ate=AAAA-MM-DD&agrupar=dia\|semana\|mes` (só pedidos confirmados, pela data da confirmação no fuso de Recife) |
+| **Administração** | `GET /admin/pedidos`, `POST /admin/pedidos/:id/confirmacao`, `GET/PATCH /admin/lojas`, `GET/PATCH /admin/produtos`, `GET /admin/relatorios/vendas?de=AAAA-MM-DD&ate=AAAA-MM-DD&agrupar=dia\|semana\|mes` (só pedidos confirmados, pela data da confirmação no fuso de Recife) |
 
 ## Banco de dados
 
-A modelagem inicial foi construída para **PostgreSQL/Supabase**, com **sete tabelas principais**. As migrações em `backend/migrations/` são a fonte atual do esquema PostgreSQL; elas acrescentam `usuarios`, `sessoes` e `imagens` para a autenticação e o armazenamento de fotos pelo backend Node.js:
+A modelagem inicial foi construída para **PostgreSQL/Supabase**, com **sete tabelas principais** (a de configurações de comissão foi removida depois, na migration 004). As migrações em `backend/migrations/` são a fonte atual do esquema PostgreSQL; elas acrescentam `usuarios`, `sessoes` e `imagens` para a autenticação e o armazenamento de fotos pelo backend Node.js:
 
 | Tabela | Finalidade |
 |---|---|
@@ -191,11 +190,12 @@ A modelagem inicial foi construída para **PostgreSQL/Supabase**, com **sete tab
 | `lojas` | Informações das lojas associadas aos vendedores. |
 | `produtos` | Catálogo, preço, descrição, foto, estoque e disponibilidade. |
 | `carrinho_itens` | Produtos e quantidades selecionados pelos clientes. |
-| `pedidos` | Identificação do cliente, situação e totais de cada compra. |
-| `pedido_itens` | Itens de cada pedido, com preços e comissões registrados. |
-| `configuracoes` | Percentual atual de comissão do ISAC. |
+| `pedidos` | Identificação do cliente, situação e total de cada compra. |
+| `pedido_itens` | Itens de cada pedido, com os preços registrados no momento da compra. |
 
 O esquema histórico em `database/` usava Supabase Authentication e Storage. A aplicação atual usa sessões e armazenamento de imagens pelo backend Node.js.
+
+A migration `backend/migrations/004_remove_comissao.sql` remove o modelo de comissão (colunas de divisão em `pedidos`/`pedido_itens` e a tabela `configuracoes`); rode `npm run db:migrate` para aplicá-la num banco existente.
 
 A migration `backend/migrations/002_categorias.sql` acrescenta a tabela `categorias` (lista fixa, com ids legíveis como `doces` e `artesanato`) e a coluna opcional `produtos.categoria_id`. Para aplicá-la num banco já existente, rode `npm run db:migrate` de novo. O script histórico do Supabase em `database/` não inclui categorias.
 
@@ -203,7 +203,7 @@ A migration `backend/migrations/002_categorias.sql` acrescenta a tabela `categor
 
 - Cada vendedor possui **uma loja** no MVP.
 - Um pedido pode conter produtos de **vendedores diferentes**.
-- O valor e a comissão de cada item são preservados no momento da compra, mesmo se o preço do catálogo for alterado depois.
+- O preço de cada item é preservado no momento da compra, mesmo se o preço do catálogo for alterado depois.
 - Os pedidos possuem os estados `pendente`, `confirmado` e `cancelado`.
 - O estoque é reservado na finalização e devolvido quando um pedido pendente é cancelado.
 - A API Node.js verifica autenticação, propriedade e autorização antes de acessar os dados.
@@ -241,7 +241,7 @@ Cada módulo do backend separa **rotas, controlador, serviço e repositório**, 
 
 ## Escopo e próximas etapas
 
-**Primeira versão (MVP):** apresentação da plataforma, catálogo, cadastro de produtos, carrinho, registro de pedidos, confirmação de pagamento **simulada** e painel de comissões.
+**Primeira versão (MVP):** apresentação da plataforma, catálogo, cadastro de produtos, carrinho, registro de pedidos, confirmação de pagamento **simulada**, assinaturas simuladas e painel de vendas.
 
 **Possibilidades para versões futuras:**
 

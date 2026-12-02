@@ -60,10 +60,10 @@ Se aparecer *"Origem da requisição não permitida"*, procure no terminal do ba
 ### 2.1 O problema e a ideia (1 min)
 - Pequenos vendedores da comunidade do Cabo têm pouca visibilidade.
 - O ISAC precisa de uma fonte de receita.
-- Solução: uma vitrine digital em que cada **venda confirmada** destina uma comissão (5%, ajustável) ao ISAC.
+- Solução: uma vitrine digital **sem comissão**: quem vende fica com 100% do valor, e o ISAC é mantido por **assinaturas** (Básico e Avançado, para quem compra e para quem vende), com **gratuidade** para famílias de baixa renda.
 
 ### 2.2 Página inicial (1 min)
-- Mostre o **simulador**: numa venda de R$ 50,00, R$ 47,50 ficam com quem vendeu e R$ 2,50 vão para o ISAC.
+- Mostre o quadro: numa venda de R$ 50,00, os R$ 50,00 ficam com quem vendeu, e ao lado os planos de assinatura. Clique em **Ver planos**.
 - Mostre "Chegou agora" e as lojas.
 
 ### 2.3 Compra como cliente (2 min) — `cliente@exemplo.com`
@@ -76,17 +76,17 @@ Se aparecer *"Origem da requisição não permitida"*, procure no terminal do ba
 
 ### 2.4 Vendedora — `lucia@exemplo.com` (2 min)
 - **Minha loja**: cadastro de produtos com foto, **categoria**, preço e estoque. **Ver como cliente** abre a página pública da loja.
-- Aba **Vendas**: pedidos recebidos com o contato do cliente e quanto ela recebe (já descontada a comissão). Clique no código de um pedido: no detalhe ela vê **só os itens da loja dela**, não o que o cliente comprou em outras lojas.
+- Aba **Vendas**: pedidos recebidos com o contato do cliente e quanto ela recebe (o valor inteiro, sem comissão). Clique no código de um pedido: no detalhe ela vê **só os itens da loja dela**, não o que o cliente comprou em outras lojas.
 
 ### 2.5 Administração — `admin@isac.org` (2 min)
 - **Pedidos**: confirme o pagamento (simulado), na lista ou na página de detalhe. Nesse momento a venda passa a contar nos totais.
-- **Resumo**: escolha o período (7, 30, 90 dias, 12 meses ou datas próprias) e o agrupamento. Mostre os totais (vendido, comissão do ISAC, valor das lojas), passe o mouse no **gráfico** e mostre a tabela **por loja**. Clique em **Exportar CSV** e abra no Excel/Planilhas.
-- Alterar a **taxa de comissão** e pausar lojas ou produtos.
+- **Resumo**: escolha o período (7, 30, 90 dias, 12 meses ou datas próprias) e o agrupamento. Mostre os totais (receita das assinaturas, vendido pelas lojas, comissão zero), passe o mouse no **gráfico** e mostre a tabela **por loja**. Clique em **Exportar CSV** e abra no Excel/Planilhas.
+- Aba **Assinaturas**: receita mensal, assinantes e **Liberar gratuidade aprovada** (pedidos que chegaram por e-mail e foram conferidos). Pausar lojas ou produtos.
 
 ### 2.6 Engenharia (2 min)
 - **GitHub Actions** (aba *Actions* do repositório): testes do backend, testes do frontend e build do frontend rodam a cada alteração.
 - **Backend em camadas** (rotas, controlador, serviço, repositório), com um teste que impede a camada HTTP de executar SQL.
-- **Regras críticas testadas**: dois clientes disputando a última unidade geram um só pedido; repetir o checkout não duplica o pedido; o valor e a comissão ficam gravados no momento da compra.
+- **Regras críticas testadas**: dois clientes disputando a última unidade geram um só pedido; repetir o checkout não duplica o pedido; o preço fica gravado no momento da compra.
 - **Senha**: em **Entrar → Esqueci minha senha** o link aparece no terminal do backend (em desenvolvimento); em **Minha conta → Alterar senha** a troca desconecta os outros aparelhos.
 - **Segurança**: senha com scrypt, cookie HttpOnly, proteção de origem, limite de tentativas de login, upload de imagem conferido pelo conteúdo.
 
@@ -94,7 +94,7 @@ Se aparecer *"Origem da requisição não permitida"*, procure no terminal do ba
 
 **O pagamento é real?** Não. É simulado de propósito: a confirmação é feita pela administração. Pagamento e repasse reais estão fora do escopo da primeira versão.
 
-**Por que 5%?** É um valor ilustrativo, ajustável na administração. Precisa ser validado com o ISAC.
+**Por que assinatura e não comissão?** Por questões jurídicas o ISAC não fica com parte das vendas. Os preços dos planos são ilustrativos e precisam ser validados com o ISAC.
 
 **Os dados de exemplo são de verdade?** Não. São fictícios (`npm run db:seed -- --demo` só funciona em banco local).
 
