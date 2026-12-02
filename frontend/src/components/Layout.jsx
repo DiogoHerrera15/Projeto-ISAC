@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext'
 import { useCarrinho } from '../context/CartContext'
 import { api, modoDemo } from '../services/api'
+import { restaurarAssinaturas } from '../services/assinaturas'
 
 function Marca() {
   return (
@@ -30,6 +31,7 @@ function FaixaDemo() {
           className="underline underline-offset-2 font-bold cursor-pointer"
           onClick={() => {
             api.restaurarDemo()
+            restaurarAssinaturas()
             window.location.assign('/')
           }}
         >
@@ -66,6 +68,9 @@ function Cabecalho() {
       )}
       <NavLink to="/minha-loja" className={classeNav}>
         {usuario ? 'Minha loja' : 'Quero vender'}
+      </NavLink>
+      <NavLink to="/planos" className={classeNav}>
+        Planos
       </NavLink>
       {ehAdmin && (
         <NavLink to="/admin" className={classeNav}>
@@ -157,8 +162,8 @@ function Rodape() {
         <div>
           <p className="font-display text-3xl font-black text-white">ISAC Market</p>
           <p className="mt-3 max-w-sm">
-            Vitrine dos pequenos vendedores da comunidade do Cabo. Parte de cada venda confirmada ajuda a manter as atividades do
-            ISAC.
+            Vitrine dos pequenos vendedores da comunidade do Cabo. Sem comissão: quem vende fica com todo o valor, e as
+            assinaturas mantêm a plataforma e as atividades do ISAC.
           </p>
         </div>
         <div>
@@ -167,19 +172,21 @@ function Rodape() {
             <li><Link className="hover:text-white hover:underline" to="/produtos">Ver produtos</Link></li>
             <li><Link className="hover:text-white hover:underline" to="/carrinho">Carrinho</Link></li>
             <li><Link className="hover:text-white hover:underline" to="/pedidos">Meus pedidos</Link></li>
+            <li><Link className="hover:text-white hover:underline" to="/planos?para=comprador">Planos para quem compra</Link></li>
           </ul>
         </div>
         <div>
           <p className="font-bold text-white mb-2">Para quem vende</p>
           <ul className="space-y-1">
             <li><Link className="hover:text-white hover:underline" to="/minha-loja">Abrir minha loja</Link></li>
-            <li><Link className="hover:text-white hover:underline" to="/#como-funciona">Como funciona a comissão</Link></li>
+            <li><Link className="hover:text-white hover:underline" to="/planos?para=vendedor">Planos para quem vende</Link></li>
+            <li><Link className="hover:text-white hover:underline" to="/planos/gratuidade">Assinatura gratuita (baixa renda)</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-4 text-sm text-white/60">
-          Projeto acadêmico. Pagamentos são simulados nesta versão: nenhum valor é cobrado de verdade.
+          Projeto acadêmico. Pagamentos e assinaturas são simulados nesta versão: nenhum valor é cobrado de verdade.
         </p>
       </div>
     </footer>

@@ -1,67 +1,62 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
-import { dividirValor, formatarMoeda } from '../lib/format'
+import { formatarMoeda } from '../lib/format'
+import { PLANOS } from '../services/assinaturas'
 import ProdutoCard from '../components/ProdutoCard'
 import { BotaoLink, Carregando } from '../components/ui'
 
-/** Plaquinha interativa: mostra para onde vai o dinheiro de uma venda. */
-function Divisao({ taxa }) {
-  const [valor, setValor] = useState(50)
-  const { comissao, vendedor } = dividirValor(valor, taxa)
-  const pctVendedor = 100 - taxa
-
+/** Plaquinha: resumo dos planos e a regra principal (sem comissão). */
+function ResumoPlanos() {
+  const linha = (publico) =>
+    Object.values(PLANOS[publico]).map((p) => (
+      <li key={p.nome} className="flex items-baseline justify-between gap-3 border-t border-linha py-2">
+        <span>
+          <strong>{p.nome}</strong> <span className="text-tinta-suave text-sm">{p.nivel}</span>
+        </span>
+        <span className="font-display text-2xl font-extrabold tabular-nums">
+          {formatarMoeda(p.preco)}
+          <span className="text-sm font-sans font-normal text-tinta-suave">/mês</span>
+        </span>
+      </li>
+    ))
   return (
     <div className="bg-white text-tinta rounded-lg p-6 sm:p-8 shadow-[0_18px_0_-6px_rgba(0,0,0,0.18)] rotate-[-1.2deg]">
-      <label htmlFor="valor-venda" className="block font-bold text-tinta-suave">
-        Numa venda de
-      </label>
-      <output htmlFor="valor-venda" className="block font-display font-black text-7xl leading-none mt-1 tabular-nums">
-        {formatarMoeda(valor)}
-      </output>
-      <input
-        id="valor-venda"
-        type="range"
-        min="5"
-        max="200"
-        step="5"
-        value={valor}
-        onChange={(e) => setValor(Number(e.target.value))}
-        className="w-full mt-4 accent-mar cursor-pointer"
-      />
-
-      <div className="mt-6 flex h-4 rounded-full overflow-hidden" aria-hidden="true">
-        <div className="bg-mar" style={{ width: `${pctVendedor}%` }} />
-        <div className="bg-maracuja" style={{ width: `${Math.max(taxa, 1.5)}%` }} />
+      <p className="font-bold text-tinta-suave">Numa venda de R$ 50,00</p>
+      <p className="font-display font-black text-6xl leading-none mt-1 text-mar">R$ 50,00</p>
+      <p className="mt-1 font-bold">ficam com quem vendeu. Sem comissão.</p>
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+        <div>
+          <p className="font-bold text-sm uppercase tracking-wide text-tinta-suave">Quem compra</p>
+          <ul className="mt-1">{linha('comprador')}</ul>
+        </div>
+        <div>
+          <p className="font-bold text-sm uppercase tracking-wide text-tinta-suave">Quem vende</p>
+          <ul className="mt-1">{linha('vendedor')}</ul>
+        </div>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <dt className="text-sm text-tinta-suave">Fica com quem vendeu</dt>
-          <dd className="font-display text-4xl font-extrabold text-mar tabular-nums">{formatarMoeda(vendedor)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-tinta-suave">Vai para o ISAC ({taxa.toLocaleString('pt-BR')}%)</dt>
-          <dd className="font-display text-4xl font-extrabold tabular-nums">{formatarMoeda(comissao)}</dd>
-        </div>
-      </dl>
+      <p className="mt-4 text-sm text-tinta-suave">
+        Baixa renda?{' '}
+        <Link to="/planos/gratuidade" className="font-bold text-mar underline">
+          Peça a assinatura gratuita
+        </Link>
+      </p>
     </div>
   )
 }
 
 const PASSOS = [
+  ['Escolha um plano', 'Quem vende e quem compra assinam o plano Básico ou o Avançado. Baixa renda pode pedir a gratuidade.'],
   ['Quem vende publica', 'Abre a loja no site e cadastra os produtos com foto, descrição, preço e quantidade disponível.'],
-  ['Quem compra faz o pedido', 'Escolhe os produtos, põe no carrinho e finaliza. O pedido fica aguardando pagamento.'],
-  ['O ISAC confirma', 'A equipe do ISAC confirma o pagamento. Nesta versão a confirmação é simulada, sem cobrança real.'],
-  ['A comissão é registrada', 'Com o pedido confirmado, o valor de cada vendedor e a parte do ISAC aparecem no painel.'],
+  ['Quem compra faz o pedido', 'Escolhe os produtos, põe no carrinho e finaliza. A loja recebe o contato para combinar a entrega.'],
+  ['A loja fica com tudo', 'Não há comissão sobre as vendas. As assinaturas mantêm a plataforma e as atividades do ISAC.'],
 ]
 
 export default function Inicio() {
-  const [taxa, setTaxa] = useState(5)
   const [produtos, setProdutos] = useState(null)
   const [lojas, setLojas] = useState([])
 
   useEffect(() => {
-    api.obterTaxa().then(setTaxa).catch(() => {})
     api
       .listarProdutosPagina({ limite: 8 })
       .then((r) => setProdutos(r.itens))
@@ -80,19 +75,19 @@ export default function Inicio() {
               Vendido aqui.
             </h1>
             <p className="mt-6 text-xl text-white/90 max-w-xl">
-              Doces, bordados, verduras e outros produtos de quem vende na comunidade. A cada compra confirmada, uma parte vai
-              para manter as atividades do ISAC.
+              Doces, bordados, verduras e outros produtos de quem vende na comunidade. Sem comissão: quem vende fica com todo
+              o valor, e uma assinatura mensal mantém a plataforma e as atividades do ISAC.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <BotaoLink to="/produtos" variante="destaque" tamanho="g">
                 Ver produtos
               </BotaoLink>
-              <BotaoLink to="/minha-loja" tamanho="g" variante="claro">
-                Quero vender
+              <BotaoLink to="/planos" tamanho="g" variante="claro">
+                Ver planos
               </BotaoLink>
             </div>
           </div>
-          <Divisao taxa={taxa} />
+          <ResumoPlanos />
         </div>
       </section>
 
@@ -135,8 +130,9 @@ export default function Inicio() {
       <section id="como-funciona" className="mx-auto max-w-6xl px-4 mt-24 scroll-mt-24">
         <h2 className="text-5xl font-extrabold">Como funciona</h2>
         <p className="mt-3 text-tinta-suave max-w-2xl">
-          A comissão do ISAC sai do valor da venda: quem compra paga o preço anunciado, sem taxa extra. O percentual atual é de{' '}
-          {taxa.toLocaleString('pt-BR')}% e pode ser ajustado pela equipe do ISAC.
+          O ISAC não fica com parte das vendas. A plataforma é mantida por assinaturas mensais, com um plano básico e um
+          avançado para quem compra e para quem vende. Famílias de baixa renda inscritas no CadÚnico podem pedir a{' '}
+          <Link to="/planos/gratuidade" className="font-bold text-mar underline">assinatura gratuita</Link>.
         </p>
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {PASSOS.map(([titulo, texto], i) => (

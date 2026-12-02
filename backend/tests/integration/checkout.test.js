@@ -7,7 +7,7 @@ async function add(c, id, quantity = 1, role = 'cliente') {
   await c.como(role).put(`/api/v1/carrinho/itens/${id}`).send({ quantidade: quantity }).expect(200)
 }
 
-test('compra multiloja preserva preços e comissões por item', async (t) => {
+test('compra multiloja preserva preços por item, sem comissão', async (t) => {
   const c = await criarCenario(t)
   await add(c, c.ids.produtoA)
   await add(c, c.ids.produtoB)
@@ -15,8 +15,7 @@ test('compra multiloja preserva preços e comissões por item', async (t) => {
     .set('Idempotency-Key', randomUUID()).send({}).expect(201)
   assert.equal(bought.body.data.status, 'pendente')
   assert.equal(bought.body.data.valor_total, '100.00')
-  assert.equal(bought.body.data.comissao_isac, '5.00')
-  assert.equal(bought.body.data.valor_vendedores, '95.00')
+  assert.equal('comissao_isac' in bought.body.data, false)
   assert.equal(bought.body.data.itens.length, 2)
   assert.deepEqual(new Set(bought.body.data.itens.map((i) => i.loja_id)), new Set([c.ids.lojaA, c.ids.lojaB]))
   const cart = await c.como('cliente').get('/api/v1/carrinho').expect(200)

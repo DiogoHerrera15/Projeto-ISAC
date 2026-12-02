@@ -87,16 +87,11 @@ function normalizarPedido(p) {
   return {
     ...p,
     valor_total: num(p.valor_total),
-    comissao_isac: num(p.comissao_isac),
-    valor_vendedores: num(p.valor_vendedores),
     cliente: p.cliente ?? null,
     itens: (p.itens ?? []).map((i) => ({
       ...i,
       preco_unitario: num(i.preco_unitario),
       subtotal: num(i.subtotal),
-      percentual_comissao: num(i.percentual_comissao),
-      valor_comissao: num(i.valor_comissao),
-      valor_vendedor: num(i.valor_vendedor),
     })),
   }
 }
@@ -223,16 +218,6 @@ export const backendApi = {
     }
   },
 
-  async obterTaxa() {
-    return num((await requisicao('GET', '/configuracoes/comissao')).data.percentual_comissao)
-  },
-
-  async atualizarTaxa(percentual) {
-    await requisicao('PATCH', '/admin/configuracoes/comissao', {
-      corpo: { percentual_comissao: Number(percentual).toFixed(2) },
-    })
-  },
-
   // ---------- Carrinho (usuário logado) ----------
   async listarCarrinho() {
     const { data } = await requisicao('GET', '/carrinho')
@@ -348,8 +333,6 @@ export const backendApi = {
     return vendas.map((v) => ({
       ...v,
       subtotal: num(v.subtotal),
-      valor_comissao: num(v.valor_comissao),
-      valor_vendedor: num(v.valor_vendedor),
     }))
   },
 
@@ -365,8 +348,6 @@ export const backendApi = {
     const valores = (l) => ({
       ...l,
       valor_total: num(l.valor_total),
-      comissao_isac: num(l.comissao_isac),
-      valor_vendedores: num(l.valor_vendedores),
     })
     return { ...data, totais: valores(data.totais), por_periodo: data.por_periodo.map(valores), por_loja: data.por_loja.map(valores) }
   },

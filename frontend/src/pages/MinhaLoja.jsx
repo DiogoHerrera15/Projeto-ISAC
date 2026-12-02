@@ -2,15 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
-import { codigoPedido, dividirValor, formatarDataHora, formatarMoeda, lerPreco, mensagemDeErro } from '../lib/format'
+import { codigoPedido, formatarDataHora, formatarMoeda, lerPreco, mensagemDeErro } from '../lib/format'
+import { useAssinatura } from '../lib/useAssinatura'
+import { PLANOS } from '../services/assinaturas'
 import ProdutoImagem from '../components/ProdutoImagem'
 import StatusPedido from '../components/StatusPedido'
 import { Abas, Aviso, Botao, BotaoLink, Campo, Carregando, Selecao, TituloPagina, Vazio } from '../components/ui'
 
+// Sem comissão: a loja recebe o subtotal inteiro do item.
+const valorDaVenda = (v) => v.subtotal || 0
+
 // ---------------------------------------------------------------------------
 // Abrir loja
 // ---------------------------------------------------------------------------
-function AbrirLoja({ aoCriar, taxa }) {
+function AbrirLoja({ aoCriar }) {
   const { usuario } = useAuth()
   const [nome, setNome] = useState('')
   const [descricao, setDescricao] = useState('')
@@ -39,8 +44,14 @@ function AbrirLoja({ aoCriar, taxa }) {
           para combinar a entrega.
         </p>
         <p className="mt-4 text-tinta-suave">
-          Não há mensalidade. De cada venda confirmada, {taxa.toLocaleString('pt-BR')}% ficam com o ISAC para apoiar as
-          atividades do instituto. Num produto de {formatarMoeda(50)}, você recebe {formatarMoeda(dividirValor(50, taxa).vendedor)}.
+          Sem comissão: você fica com 100% do valor de cada venda. Para publicar produtos, assine o plano{' '}
+          {PLANOS.vendedor.basico.nome} ({formatarMoeda(PLANOS.vendedor.basico.preco)}/mês) ou o{' '}
+          {PLANOS.vendedor.avancado.nome} ({formatarMoeda(PLANOS.vendedor.avancado.preco)}/mês).{' '}
+          <Link to="/planos?para=vendedor" className="font-bold text-mar underline">Ver planos</Link>
+        </p>
+        <p className="mt-2 text-tinta-suave">
+          Família de baixa renda?{' '}
+          <Link to="/planos/gratuidade?para=vendedor" className="font-bold text-mar underline">Peça a assinatura gratuita</Link>.
         </p>
       </div>
       <form onSubmit={criar} className="bg-white border-2 border-linha rounded-lg p-6 space-y-5 self-start">
@@ -72,7 +83,7 @@ function AbrirLoja({ aoCriar, taxa }) {
 // ---------------------------------------------------------------------------
 const PRODUTO_VAZIO = { nome: '', descricao: '', categoria_id: '', preco: '', estoque: '1', foto_url: '', ativo: true }
 
-function FormProduto({ loja, produto, taxa, aoSalvar, aoCancelar }) {
+function FormProduto({ loja, produto, aoSalvar, aoCancelar }) {
   const [dados, setDados] = useState(() =>
     produto ? { ...produto, preco: String(produto.preco).replace('.', ','), estoque: String(produto.estoque) } : PRODUTO_VAZIO,
   )
@@ -91,7 +102,6 @@ function FormProduto({ loja, produto, taxa, aoSalvar, aoCancelar }) {
     setDados((d) => ({ ...d, [campo]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
   const preco = lerPreco(dados.preco)
-  const { vendedor } = dividirValor(preco || 0, taxa)
 
   function escolherFoto(e) {
     const f = e.target.files?.[0]
@@ -208,7 +218,7 @@ function FormProduto({ loja, produto, taxa, aoSalvar, aoCancelar }) {
               placeholder="25,00"
               value={dados.preco}
               onChange={mudar('preco')}
-              dica={preco > 0 ? `Você recebe ${formatarMoeda(vendedor)} por unidade.` : `${taxa.toLocaleString('pt-BR')}% ficam com o ISAC.`}
+              dica={preco > 0 ? `Você recebe ${formatarMoeda(preco)} por unidade, sem comissão.` : 'Sem comissão: o valor é todo seu.'}
             />
             <Campo
               rotulo="Quantidade disponível"
@@ -245,7 +255,8 @@ function FormProduto({ loja, produto, taxa, aoSalvar, aoCancelar }) {
 // ---------------------------------------------------------------------------
 // Abas
 // ---------------------------------------------------------------------------
-function AbaProdutos({ loja, taxa }) {
+function AbaProdutos({ loja }) {
+  const plano = useAssinatura('vendedor')
   const [produtos, setProdutos] = useState(null)
   const [editando, setEditando] = useState(null) // null | 'novo' | produto
   const [aviso, setAviso] = useState('')
@@ -268,7 +279,6 @@ function AbaProdutos({ loja, taxa }) {
     return (
       <FormProduto
         loja={loja}
-        taxa={taxa}
         produto={editando === 'novo' ? null : editando}
         aoCancelar={() => setEditando(null)}
         aoSalvar={(msg) => {
@@ -287,10 +297,30 @@ function AbaProdutos({ loja, taxa }) {
         <p className="text-tinta-suave">
           {produtos.length} {produtos.length === 1 ? 'produto' : 'produtos'}, {produtos.filter((p) => p.ativo).length} no catálogo
         </p>
-        <Botao variante="destaque" onClick={() => { setAviso(''); setEditando('novo') }}>
+        <Botao
+          variante="destaque"
+          disabled={!plano || (plano.limiteProdutos != null && produtos.filter((p) => p.ativo).length >= plano.limiteProdutos)}
+          onClick={() => { setAviso(''); setEditando('novo') }}
+        >
           Novo produto
         </Botao>
       </div>
+      {!plano && (
+        <Aviso tipo="atencao" className="mb-6">
+          Para publicar produtos, assine um plano de vendedor.{' '}
+          <Link to="/planos?para=vendedor" className="font-bold underline">Ver planos</Link> ·{' '}
+          <Link to="/planos/gratuidade?para=vendedor" className="font-bold underline">Pedir gratuidade</Link>
+        </Aviso>
+      )}
+      {plano?.limiteProdutos != null && produtos.filter((p) => p.ativo).length >= plano.limiteProdutos && (
+        <Aviso tipo="atencao" className="mb-6">
+          Seu plano {plano.nome} permite até {plano.limiteProdutos} produtos no catálogo.{' '}
+          <Link to="/planos?para=vendedor" className="font-bold underline">
+            Mude para o {PLANOS.vendedor.avancado.nome}
+          </Link>{' '}
+          para publicar sem limite.
+        </Aviso>
+      )}
       {aviso && <Aviso tipo="ok" className="mb-6">{aviso}</Aviso>}
       {erro && (
         <Aviso tipo="erro" className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -342,13 +372,10 @@ function AbaVendas() {
   }, [])
 
   const totais = useMemo(() => {
-    const t = { confirmado: 0, pendente: 0, comissao: 0 }
+    const t = { confirmado: 0, pendente: 0 }
     for (const v of vendas || []) {
-      if (v.status === 'confirmado') {
-        t.confirmado += v.valor_vendedor
-        t.comissao += v.valor_comissao
-      }
-      if (v.status === 'pendente') t.pendente += v.valor_vendedor
+      if (v.status === 'confirmado') t.confirmado += valorDaVenda(v)
+      if (v.status === 'pendente') t.pendente += valorDaVenda(v)
     }
     return t
   }, [vendas])
@@ -370,8 +397,8 @@ function AbaVendas() {
           <dd className="font-display text-5xl font-black tabular-nums">{formatarMoeda(totais.pendente)}</dd>
         </div>
         <div className="border-l-4 border-linha pl-4">
-          <dt className="text-tinta-suave">Sua contribuição ao ISAC</dt>
-          <dd className="font-display text-5xl font-black tabular-nums">{formatarMoeda(totais.comissao)}</dd>
+          <dt className="text-tinta-suave">Comissão cobrada</dt>
+          <dd className="font-display text-5xl font-black tabular-nums">{formatarMoeda(0)}</dd>
         </div>
       </dl>
       <div className="overflow-x-auto">
@@ -383,7 +410,7 @@ function AbaVendas() {
               <th className="py-2 font-normal">Produto</th>
               <th className="py-2 font-normal text-right">Qtd.</th>
               <th className="py-2 font-normal text-right">Você recebe</th>
-              <th className="py-2 font-normal">Situação</th>
+              <th className="py-2 pl-6 font-normal">Situação</th>
             </tr>
           </thead>
           <tbody>
@@ -410,8 +437,8 @@ function AbaVendas() {
                 </td>
                 <td className="py-3">{v.produto_nome}</td>
                 <td className="py-3 text-right tabular-nums">{v.quantidade}</td>
-                <td className="py-3 text-right tabular-nums font-bold">{formatarMoeda(v.valor_vendedor)}</td>
-                <td className="py-3">
+                <td className="py-3 text-right tabular-nums font-bold">{formatarMoeda(valorDaVenda(v))}</td>
+                <td className="py-3 pl-6">
                   <StatusPedido status={v.status} />
                 </td>
               </tr>
@@ -469,7 +496,7 @@ export default function MinhaLoja() {
   const { usuario } = useAuth()
   const [loja, setLoja] = useState(undefined) // undefined = carregando, null = ainda não tem loja
   const [erroLoja, setErroLoja] = useState('')
-  const [taxa, setTaxa] = useState(5)
+  const plano = useAssinatura('vendedor')
   const [aba, setAba] = useState('produtos')
 
   const carregar = useCallback(() => {
@@ -486,7 +513,6 @@ export default function MinhaLoja() {
 
   useEffect(() => {
     carregar()
-    api.obterTaxa().then(setTaxa).catch(() => {})
   }, [carregar])
 
   if (loja === undefined) return <Carregando />
@@ -504,7 +530,7 @@ export default function MinhaLoja() {
         </Botao>
       </div>
     )
-  if (!loja) return <AbrirLoja taxa={taxa} aoCriar={carregar} />
+  if (!loja) return <AbrirLoja aoCriar={carregar} />
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -517,7 +543,19 @@ export default function MinhaLoja() {
         }
       >
         {loja.ativa ? (
-          'Sua loja está aberta e aparece no catálogo.'
+          <>
+            Sua loja está aberta e aparece no catálogo.{' '}
+            {plano ? (
+              <span className="etiqueta text-base">
+                Plano {plano.nome}
+                {plano.gratuita ? ' · gratuito' : ''}
+              </span>
+            ) : (
+              <Link to="/planos?para=vendedor" className="font-bold text-alerta underline">
+                Sem plano ativo
+              </Link>
+            )}
+          </>
         ) : (
           <span className="font-bold text-alerta">Sua loja está fechada: os produtos não aparecem no catálogo.</span>
         )}
@@ -532,12 +570,12 @@ export default function MinhaLoja() {
         ]}
       />
       <div className="pt-8">
-        {aba === 'produtos' && <AbaProdutos loja={loja} taxa={taxa} />}
+        {aba === 'produtos' && <AbaProdutos loja={loja} />}
         {aba === 'vendas' && <AbaVendas />}
         {aba === 'dados' && <AbaDados loja={loja} aoAtualizar={carregar} />}
       </div>
       <p className="mt-12 text-sm text-tinta-suave">
-        Dúvidas sobre a comissão? Veja <Link to="/#como-funciona" className="underline">como funciona</Link>.
+        Sem comissão sobre as vendas. Dúvidas sobre os planos? Veja <Link to="/planos?para=vendedor" className="underline">os planos para quem vende</Link>.
       </p>
     </div>
   )

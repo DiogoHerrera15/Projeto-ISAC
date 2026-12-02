@@ -83,18 +83,14 @@ export function criarBaseDemo() {
   ]
 
   // Pedidos de exemplo para o painel ter números desde o início.
-  const taxa = 5
   const pedidos = []
   const pedido_itens = []
   const montarPedido = (id, status, criadoHa, itens) => {
     let total = 0
-    let comissao = 0
     itens.forEach(([produtoId, qtd], i) => {
       const prod = produtos.find((x) => x.id === produtoId)
       const subtotal = prod.preco * qtd
-      const vc = Math.round(subtotal * taxa) / 100
       total += subtotal
-      comissao += vc
       pedido_itens.push({
         id: `${id}-i${i}`,
         pedido_id: id,
@@ -104,9 +100,6 @@ export function criarBaseDemo() {
         quantidade: qtd,
         preco_unitario: prod.preco,
         subtotal,
-        percentual_comissao: taxa,
-        valor_comissao: vc,
-        valor_vendedor: Math.round((subtotal - vc) * 100) / 100,
       })
     })
     pedidos.push({
@@ -114,8 +107,6 @@ export function criarBaseDemo() {
       cliente_id: 'u-ana',
       status,
       valor_total: total,
-      comissao_isac: Math.round(comissao * 100) / 100,
-      valor_vendedores: Math.round((total - comissao) * 100) / 100,
       criado_em: dias(criadoHa),
       confirmado_em: status === 'confirmado' ? dias(criadoHa - 0.2) : null,
     })
@@ -136,6 +127,5 @@ export function criarBaseDemo() {
     carrinho_itens: [],
     pedidos,
     pedido_itens,
-    configuracoes: { percentual_comissao: taxa },
   }
 }

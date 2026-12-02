@@ -94,14 +94,14 @@ test('troca e recuperação de senha chamam as rotas certas com corpo JSON', asy
 test('converte valores monetários do relatório administrativo para as telas', async () => {
   fetch.mockResolvedValue(responder(200, { data: {
     de: '2026-11-01', ate: '2026-11-30', agrupar: 'mes',
-    totais: { pedidos: 1, valor_total: '50.00', comissao_isac: '2.50', valor_vendedores: '47.50' },
-    por_periodo: [{ inicio: '2026-11-01', valor_total: '50.00', comissao_isac: '2.50', valor_vendedores: '47.50' }],
-    por_loja: [{ loja_id: 'loja-1', valor_total: '50.00', comissao_isac: '2.50', valor_vendedores: '47.50' }],
+    totais: { pedidos: 1, valor_total: '50.00' },
+    por_periodo: [{ inicio: '2026-11-01', valor_total: '50.00' }],
+    por_loja: [{ loja_id: 'loja-1', valor_total: '50.00' }],
   } }))
 
   const relatorio = await api.relatorioVendas({ de: '2026-11-01', ate: '2026-11-30', agrupar: 'mes' })
-  expect(relatorio.totais.comissao_isac).toBe(2.5)
-  expect(relatorio.por_periodo[0].valor_vendedores).toBe(47.5)
+  expect(relatorio.totais.valor_total).toBe(50)
+  expect(relatorio.por_periodo[0].valor_total).toBe(50)
   expect(relatorio.por_loja[0].valor_total).toBe(50)
   const [url] = fetch.mock.calls[0]
   expect(url.searchParams.get('agrupar')).toBe('mes')

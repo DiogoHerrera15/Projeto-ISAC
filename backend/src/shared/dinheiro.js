@@ -17,23 +17,13 @@ export function formatarDinheiro(centavos) {
   return `${value.slice(0, -2)}.${value.slice(-2)}`
 }
 
-export function parseTaxa(texto) {
-  if (typeof texto !== 'string' || !/^(0|[1-9]\d{0,2})\.\d{2}$/.test(texto)) {
-    throw new Error('Taxa inválida')
-  }
-  const points = BigInt(texto.replace('.', ''))
-  if (points > 10000n) throw new Error('Taxa inválida')
-  return points
-}
-
-export function calcularItem(precoCentavos, quantidade, taxaPontosBase) {
+// Sem comissão: o subtotal do item fica todo com a loja.
+export function calcularItem(precoCentavos, quantidade) {
   if (typeof precoCentavos !== 'bigint' || precoCentavos <= 0n ||
-      !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 999 ||
-      typeof taxaPontosBase !== 'bigint' || taxaPontosBase < 0n || taxaPontosBase > 10000n) {
+      !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 999) {
     throw new Error('Item inválido')
   }
   const subtotal = precoCentavos * BigInt(quantidade)
   formatarDinheiro(subtotal)
-  const comissao = (subtotal * taxaPontosBase + 5000n) / 10000n
-  return { subtotal, comissao, vendedor: subtotal - comissao }
+  return { subtotal }
 }

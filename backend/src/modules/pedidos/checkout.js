@@ -1,7 +1,7 @@
 import { withTransaction } from '../../db/transaction.js'
 import { HttpError } from '../../http/errors.js'
 import { lockCustomer } from '../carrinho/service.js'
-import { parseDinheiro, formatarDinheiro, parseTaxa, calcularItem } from '../../shared/dinheiro.js'
+import { parseDinheiro, formatarDinheiro, calcularItem } from '../../shared/dinheiro.js'
 import * as repository from './repository.js'
 import { getOrder } from './service.js'
 
@@ -21,12 +21,8 @@ export async function checkout(pool, userId, key) {
     const { stores, products } = await repository.lockStoresAndProducts(client, cart.map((item) => item.produto_id))
     const availableStores = new Map(stores.map((store) => [store.id, store.ativa]))
     const byId = new Map(products.map((product) => [product.id, product]))
-    const percentage = await repository.commissionRate(client)
-    if (percentage === null) throw new HttpError(500, 'ERRO_INTERNO', 'Taxa de comissão ausente.')
-    const points = parseTaxa(percentage)
 
     let total = 0n
-    let totalCommission = 0n
     const snapshots = []
     for (const item of cart) {
       const product = byId.get(item.produto_id)
@@ -38,7 +34,7 @@ export async function checkout(pool, userId, key) {
       }
       let values
       try {
-        values = calcularItem(parseDinheiro(product.preco), item.quantidade, points)
+        values = calcularItem(parseDinheiro(product.preco), item.quantidade)
       } catch (error) {
         if (error.message === 'Valor monetário excede o limite') {
           throw new HttpError(400, 'ENTRADA_INVALIDA', 'O valor do pedido excede o limite.')
@@ -47,26 +43,17 @@ export async function checkout(pool, userId, key) {
       }
       snapshots.push({ product, quantidade: item.quantidade, values })
       total += values.subtotal
-      totalCommission += values.comissao
     }
 
     let totalValue
-    let commissionValue
-    let sellerValue
     try {
       totalValue = formatarDinheiro(total)
-      commissionValue = formatarDinheiro(totalCommission)
-      sellerValue = formatarDinheiro(total - totalCommission)
     } catch {
       throw new HttpError(400, 'ENTRADA_INVALIDA', 'O valor do pedido excede o limite.')
     }
-    const orderId = await repository.createOrder(client, userId, key, totalValue, commissionValue, sellerValue)
+    const orderId = await repository.createOrder(client, userId, key, totalValue)
     for (const { product, quantidade, values } of snapshots) {
-      await repository.addOrderItem(client, orderId, product, quantidade, {
-        subtotal: formatarDinheiro(values.subtotal),
-        comissao: formatarDinheiro(values.comissao),
-        vendedor: formatarDinheiro(values.vendedor),
-      }, percentage)
+      await repository.addOrderItem(client, orderId, product, quantidade, formatarDinheiro(values.subtotal))
       await repository.decrementStock(client, product.id, quantidade)
     }
     await repository.clearCart(client, userId)

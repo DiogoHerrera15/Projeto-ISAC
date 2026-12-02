@@ -38,8 +38,5 @@ export function createCatalogController(pool) {
       const session = await loadSession(req, pool)
       res.json({ data: await service.getVisibleStore(pool, req.params.id, session) })
     },
-    async getCommission(_req, res) {
-      res.json({ data: await service.getCommission(pool) })
-    },
   }
 }

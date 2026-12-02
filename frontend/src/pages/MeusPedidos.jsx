@@ -6,7 +6,7 @@ import { codigoPedido, formatarDataHora, formatarMoeda, mensagemDeErro } from '.
 import StatusPedido from '../components/StatusPedido'
 import { Aviso, Botao, BotaoLink, Carregando, TituloPagina, Vazio } from '../components/ui'
 
-export function ItensDoPedido({ itens, mostrarComissao = false }) {
+export function ItensDoPedido({ itens }) {
   return (
     <table className="w-full text-left text-sm">
       <thead className="text-tinta-suave">
@@ -15,7 +15,6 @@ export function ItensDoPedido({ itens, mostrarComissao = false }) {
           <th className="py-1 font-normal hidden sm:table-cell">Loja</th>
           <th className="py-1 font-normal text-right">Qtd.</th>
           <th className="py-1 font-normal text-right">Subtotal</th>
-          {mostrarComissao && <th className="py-1 font-normal text-right">ISAC</th>}
         </tr>
       </thead>
       <tbody>
@@ -28,7 +27,6 @@ export function ItensDoPedido({ itens, mostrarComissao = false }) {
             <td className="py-2 hidden sm:table-cell">{i.loja?.nome}</td>
             <td className="py-2 text-right tabular-nums">{i.quantidade}</td>
             <td className="py-2 text-right tabular-nums">{formatarMoeda(i.subtotal)}</td>
-            {mostrarComissao && <td className="py-2 text-right tabular-nums">{formatarMoeda(i.valor_comissao)}</td>}
           </tr>
         ))}
       </tbody>
@@ -66,7 +64,7 @@ function CartaoPedido({ pedido, aoCancelar }) {
         <ItensDoPedido itens={pedido.itens} />
       </div>
       <p className="mt-3 text-sm text-tinta-suave">
-        {formatarMoeda(pedido.comissao_isac)} deste pedido {pedido.status === 'confirmado' ? 'foram' : 'serão'} para o ISAC.{' '}
+        Sem comissão: o valor vai todo para as lojas.{' '}
         <Link to={`/pedidos/${pedido.id}`} className="font-bold text-mar underline underline-offset-2">
           Ver detalhes
         </Link>

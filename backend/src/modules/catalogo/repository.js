@@ -60,8 +60,3 @@ export async function categoryExists(db, id) {
   const { rows } = await db.query('select id from categorias where id = $1', [id])
   return rows.length > 0
 }
-
-export async function getCommission(db) {
-  const result = await db.query('select percentual_comissao from configuracoes where id = 1')
-  return result.rows[0]
-}

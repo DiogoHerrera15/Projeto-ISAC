@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../services/api'
-import { dividirValor, formatarMoeda, mensagemDeErro } from '../lib/format'
+import { mensagemDeErro } from '../lib/format'
 import { useCarrinho } from '../context/CartContext'
 import Etiqueta from '../components/Etiqueta'
 import ProdutoImagem from '../components/ProdutoImagem'
@@ -39,14 +39,12 @@ export default function Produto() {
   const { id } = useParams()
   const { adicionar, itens } = useCarrinho()
   const [produto, setProduto] = useState(undefined)
-  const [taxa, setTaxa] = useState(5)
   const [qtd, setQtd] = useState(1)
   const [mensagem, setMensagem] = useState(null)
   const [enviando, setEnviando] = useState(false)
 
   useEffect(() => {
     api.obterProduto(id).then(setProduto).catch(() => setProduto(null))
-    api.obterTaxa().then(setTaxa).catch(() => {})
   }, [id])
 
   if (produto === undefined) return <Carregando />
@@ -61,7 +59,6 @@ export default function Produto() {
 
   const noCarrinho = itens.find((i) => i.produto_id === produto.id)?.quantidade || 0
   const disponivel = Math.max(0, produto.estoque - noCarrinho)
-  const { comissao } = dividirValor(produto.preco * qtd, taxa)
 
   async function aoAdicionar() {
     setEnviando(true)
@@ -136,7 +133,7 @@ export default function Produto() {
                   </Botao>
                 </div>
                 <p className="mt-4 text-sm text-tinta-suave">
-                  Desta compra, {formatarMoeda(comissao)} vão para o ISAC. O restante fica com {produto.loja?.nome || 'a loja'}.
+                  Sem comissão: todo o valor desta compra fica com {produto.loja?.nome || 'a loja'}.
                 </p>
               </>
             )}

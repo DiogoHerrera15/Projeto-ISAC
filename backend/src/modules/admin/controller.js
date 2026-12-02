@@ -6,7 +6,6 @@ import * as service from './service.js'
 
 const flagStore = z.object({ ativa: z.boolean() }).strict()
 const flagProduct = z.object({ ativo: z.boolean(), versao: z.number().int().min(1) }).strict()
-const rateSchema = z.object({ percentual_comissao: z.string() }).strict()
 const reportSchema = z.object({
   de: z.iso.date().optional(),
   ate: z.iso.date().optional(),
@@ -53,10 +52,6 @@ export function createAdminController(pool) {
     },
     async salesReport(req, res) {
       res.json({ data: await service.salesReport(pool, validate(reportSchema, req.query)) })
-    },
-    async updateCommission(req, res) {
-      const { percentual_comissao } = validate(rateSchema, req.body)
-      res.json({ data: await service.updateCommission(pool, percentual_comissao) })
     },
   }
 }

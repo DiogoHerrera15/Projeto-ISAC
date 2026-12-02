@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { useCarrinho } from '../context/CartContext'
-import { codigoPedido, dividirValor, formatarMoeda, mensagemDeErro } from '../lib/format'
+import { codigoPedido, formatarMoeda, mensagemDeErro } from '../lib/format'
+import { useAssinatura } from '../lib/useAssinatura'
+import { PLANOS } from '../services/assinaturas'
 import ProdutoImagem from '../components/ProdutoImagem'
 import { Quantidade } from './Produto'
 import { Aviso, Botao, BotaoLink, Campo, Carregando, TituloPagina, Vazio } from '../components/ui'
@@ -34,26 +36,16 @@ export default function Carrinho() {
   const { usuario, perfil, recarregarPerfil } = useAuth()
   const { itens, total, quantidade, definirQuantidade, recarregar, carregando } = useCarrinho()
   const navegar = useNavigate()
-  const [taxa, setTaxa] = useState(5)
+  const plano = useAssinatura('comprador')
   const [erro, setErro] = useState('')
   const [finalizando, setFinalizando] = useState(false)
   const [pedidoId, setPedidoId] = useState(null)
   const [telefone, setTelefone] = useState('')
 
-  useEffect(() => {
-    api.obterTaxa().then(setTaxa).catch(() => {})
-  }, [])
-
   if (pedidoId) return <PedidoRegistrado pedidoId={pedidoId} />
 
   const precisaTelefone = usuario && perfil && !perfil.telefone
-  // O backend arredonda a comissão item a item; somamos igual para a estimativa bater com o pedido.
-  const comissaoCentavos = itens.reduce(
-    (soma, i) => soma + Math.round(dividirValor((i.produto?.preco || 0) * i.quantidade, taxa).comissao * 100),
-    0,
-  )
-  const comissao = comissaoCentavos / 100
-  const vendedor = (Math.round(total * 100) - comissaoCentavos) / 100
+  const semPlano = Boolean(usuario) && !plano
 
   // Agrupa os itens por loja: cada loja combina a entrega da sua parte.
   const porLoja = itens.reduce((grupos, item) => {
@@ -70,6 +62,10 @@ export default function Carrinho() {
     e.preventDefault()
     if (!usuario) {
       navegar('/entrar', { state: { voltarPara: '/carrinho' } })
+      return
+    }
+    if (!plano) {
+      navegar('/planos?para=comprador')
       return
     }
     setErro('')
@@ -186,9 +182,23 @@ export default function Carrinho() {
             </div>
           </dl>
           <p className="mt-4 text-sm text-tinta-suave">
-            Deste valor, {formatarMoeda(vendedor)} ficam com as lojas e {formatarMoeda(comissao)} ({taxa.toLocaleString('pt-BR')}%)
-            vão para o ISAC. Não há taxa extra para você.
+            Sem comissão: todo o valor fica com as lojas.
+            {plano && (
+              <>
+                {' '}Você compra pelo plano <strong>{plano.nome}</strong>
+                {plano.gratuita ? ' (gratuito)' : ''}.
+              </>
+            )}
           </p>
+          {semPlano && (
+            <Aviso tipo="atencao" className="mt-4">
+              Para finalizar pedidos, assine um plano de comprador a partir de {formatarMoeda(PLANOS.comprador.basico.preco)}/mês, ou{' '}
+              <Link to="/planos/gratuidade?para=comprador" className="font-bold underline">
+                peça a gratuidade
+              </Link>{' '}
+              se a sua família for de baixa renda.
+            </Aviso>
+          )}
 
           {precisaTelefone && (
             <Campo
@@ -218,7 +228,7 @@ export default function Carrinho() {
             carregando={finalizando}
             disabled={problemas.length > 0}
           >
-            {usuario ? 'Finalizar pedido' : 'Entrar para finalizar'}
+            {!usuario ? 'Entrar para finalizar' : semPlano ? 'Escolher um plano' : 'Finalizar pedido'}
           </Botao>
           {problemas.length > 0 && (
             <p className="mt-2 text-sm text-alerta font-bold">Ajuste os itens marcados em vermelho para continuar.</p>

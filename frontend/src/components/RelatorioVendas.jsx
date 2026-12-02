@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { formatarMoeda, mensagemDeErro } from '../lib/format'
+import { listarAssinaturas } from '../services/assinaturas'
 import { Aviso, Botao, Carregando, Selecao } from './ui'
 
 const FUSO = 'America/Recife'
@@ -50,8 +51,9 @@ function celula(valor) {
 }
 
 export function gerarCsv(relatorio) {
-  const linhas = [['Seção', 'Referência', 'Pedidos', 'Total vendido', 'Comissão ISAC', 'Valor das lojas']]
-  const linha = (secao, ref, v) => [secao, ref, v.pedidos, decimal(v.valor_total), decimal(v.comissao_isac), decimal(v.valor_vendedores)]
+  // Sem comissão: o valor vendido fica todo com as lojas.
+  const linhas = [['Seção', 'Referência', 'Pedidos', 'Total vendido (100% para as lojas)']]
+  const linha = (secao, ref, v) => [secao, ref, v.pedidos, decimal(v.valor_total)]
   for (const p of relatorio.por_periodo) linhas.push(linha('Período', rotuloPeriodo(p.inicio, relatorio.agrupar), p))
   for (const l of relatorio.por_loja) linhas.push(linha('Loja', l.nome, l))
   const periodo = relatorio.de || relatorio.ate ? `${relatorio.de || 'início'} a ${relatorio.ate || 'hoje'}` : 'todo o período'
@@ -99,9 +101,7 @@ function GraficoPeriodo({ periodos, agrupar }) {
               key={p.inicio}
               tabIndex={0}
               role="img"
-              aria-label={`${rotuloPeriodo(p.inicio, agrupar)}: ${formatarMoeda(p.valor_total)} vendidos, ${formatarMoeda(
-                p.comissao_isac,
-              )} de comissão, ${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
+              aria-label={`${rotuloPeriodo(p.inicio, agrupar)}: ${formatarMoeda(p.valor_total)} vendidos, ${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
               onMouseEnter={() => setAtivo(i)}
               onFocus={() => setAtivo(i)}
               onBlur={() => setAtivo(null)}
@@ -128,7 +128,6 @@ function GraficoPeriodo({ periodos, agrupar }) {
           >
             <p className="font-bold">{rotuloPeriodo(destaque.inicio, agrupar)}</p>
             <p className="tabular-nums">Vendido: {formatarMoeda(destaque.valor_total)}</p>
-            <p className="tabular-nums">Comissão ISAC: {formatarMoeda(destaque.comissao_isac)}</p>
             <p className="tabular-nums">
               {destaque.pedidos} {destaque.pedidos === 1 ? 'pedido' : 'pedidos'}
             </p>
@@ -149,7 +148,6 @@ function GraficoPeriodo({ periodos, agrupar }) {
                 <th className="py-2 font-normal">Período</th>
                 <th className="py-2 font-normal text-right">Pedidos</th>
                 <th className="py-2 font-normal text-right">Vendido</th>
-                <th className="py-2 font-normal text-right">Comissão ISAC</th>
               </tr>
             </thead>
             <tbody>
@@ -158,7 +156,6 @@ function GraficoPeriodo({ periodos, agrupar }) {
                   <td className="py-1.5">{rotuloPeriodo(p.inicio, agrupar)}</td>
                   <td className="py-1.5 text-right tabular-nums">{p.pedidos}</td>
                   <td className="py-1.5 text-right tabular-nums">{formatarMoeda(p.valor_total)}</td>
-                  <td className="py-1.5 text-right tabular-nums">{formatarMoeda(p.comissao_isac)}</td>
                 </tr>
               ))}
             </tbody>
@@ -272,18 +269,18 @@ export default function RelatorioVendas() {
             </h2>
             <dl className="grid gap-8 sm:grid-cols-3">
               <div>
-                <dt className="text-tinta-suave">Comissão do ISAC</dt>
+                <dt className="text-tinta-suave">Receita mensal das assinaturas</dt>
                 <dd className="mt-1">
-                  <span className="etiqueta text-4xl sm:text-5xl">{formatarMoeda(t.comissao_isac)}</span>
+                  <span className="etiqueta text-4xl sm:text-5xl">{formatarMoeda(listarAssinaturas().receitaMensal)}</span>
                 </dd>
               </div>
               <div className="border-l-4 border-mar pl-4">
-                <dt className="text-tinta-suave">Total vendido</dt>
+                <dt className="text-tinta-suave">Vendido pelas lojas (100% delas)</dt>
                 <dd className="font-display text-4xl sm:text-5xl font-black tabular-nums">{formatarMoeda(t.valor_total)}</dd>
               </div>
               <div className="border-l-4 border-linha pl-4">
-                <dt className="text-tinta-suave">Valor das lojas</dt>
-                <dd className="font-display text-4xl sm:text-5xl font-black tabular-nums">{formatarMoeda(t.valor_vendedores)}</dd>
+                <dt className="text-tinta-suave">Comissão sobre vendas</dt>
+                <dd className="font-display text-4xl sm:text-5xl font-black tabular-nums">{formatarMoeda(0)}</dd>
               </div>
             </dl>
           </div>
@@ -306,9 +303,7 @@ export default function RelatorioVendas() {
                     <tr>
                       <th className="py-2 font-normal">Loja</th>
                       <th className="py-2 font-normal text-right">Pedidos</th>
-                      <th className="py-2 font-normal text-right">Vendido</th>
-                      <th className="py-2 font-normal text-right">Comissão ISAC</th>
-                      <th className="py-2 font-normal text-right">Loja recebe</th>
+                      <th className="py-2 font-normal text-right">Vendido e recebido pela loja</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -316,9 +311,7 @@ export default function RelatorioVendas() {
                       <tr key={l.loja_id} className="border-b border-linha">
                         <td className="py-2.5 font-bold">{l.nome}</td>
                         <td className="py-2.5 text-right tabular-nums">{l.pedidos}</td>
-                        <td className="py-2.5 text-right tabular-nums">{formatarMoeda(l.valor_total)}</td>
-                        <td className="py-2.5 text-right tabular-nums font-bold">{formatarMoeda(l.comissao_isac)}</td>
-                        <td className="py-2.5 text-right tabular-nums">{formatarMoeda(l.valor_vendedores)}</td>
+                        <td className="py-2.5 text-right tabular-nums font-bold">{formatarMoeda(l.valor_total)}</td>
                       </tr>
                     ))}
                   </tbody>

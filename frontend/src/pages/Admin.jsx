@@ -4,6 +4,17 @@ import { api } from '../services/api'
 import { codigoPedido, formatarDataHora, formatarMoeda, mensagemDeErro } from '../lib/format'
 import StatusPedido from '../components/StatusPedido'
 import RelatorioVendas from '../components/RelatorioVendas'
+import {
+  EMAIL_GRATUIDADE,
+  PLANOS,
+  PUBLICOS,
+  aoMudarAssinaturas,
+  aprovarPedidoGratuidade,
+  concederGratuidade,
+  listarAssinaturas,
+  listarPedidosGratuidade,
+  recusarPedidoGratuidade,
+} from '../services/assinaturas'
 import { ItensDoPedido } from './MeusPedidos'
 import { Abas, Aviso, Botao, Campo, Carregando, Selecao, TituloPagina, Vazio } from '../components/ui'
 
@@ -12,7 +23,7 @@ import { Abas, Aviso, Botao, Campo, Carregando, Selecao, TituloPagina, Vazio } f
 // ---------------------------------------------------------------------------
 function Resumo({ pedidos, irParaPendentes }) {
   const pendentes = pedidos.filter((p) => p.status === 'pendente')
-  const comissaoPendente = pendentes.reduce((s, p) => s + p.comissao_isac, 0)
+  const valorPendente = pendentes.reduce((s, p) => s + p.valor_total, 0)
 
   return (
     <div className="space-y-10">
@@ -22,7 +33,7 @@ function Resumo({ pedidos, irParaPendentes }) {
             <strong>
               {pendentes.length} {pendentes.length === 1 ? 'pedido aguarda' : 'pedidos aguardam'} confirmação de pagamento
             </strong>{' '}
-            ({formatarMoeda(comissaoPendente)} de comissão a confirmar).
+            ({formatarMoeda(valorPendente)} em vendas das lojas).
           </span>
           <Botao tamanho="p" onClick={irParaPendentes}>
             Ver pedidos pendentes
@@ -73,7 +84,6 @@ function LinhaPedido({ pedido, aoAlterar }) {
         </div>
         <div className="flex items-baseline gap-4 sm:justify-end">
           <span className="font-display text-3xl font-black tabular-nums">{formatarMoeda(pedido.valor_total)}</span>
-          <span className="text-sm text-tinta-suave whitespace-nowrap">ISAC {formatarMoeda(pedido.comissao_isac)}</span>
         </div>
       </div>
       <div className="px-4 sm:px-5 pb-4 flex flex-wrap items-center gap-3">
@@ -112,7 +122,7 @@ function LinhaPedido({ pedido, aoAlterar }) {
       {erro && <Aviso tipo="erro" className="mx-5 mb-4">{erro}</Aviso>}
       {aberto && (
         <div className="border-t border-linha px-4 sm:px-5 py-4">
-          <ItensDoPedido itens={pedido.itens} mostrarComissao />
+          <ItensDoPedido itens={pedido.itens} />
         </div>
       )}
     </li>
@@ -304,54 +314,148 @@ function Produtos() {
 }
 
 // ---------------------------------------------------------------------------
-// Taxa de comissão
+// Assinaturas (substituem a comissão sobre as vendas)
 // ---------------------------------------------------------------------------
-function Taxa({ taxa, aoSalvar }) {
-  const [valor, setValor] = useState(String(taxa).replace('.', ','))
+function Assinaturas() {
+  const [, setVersao] = useState(0)
+  useEffect(() => aoMudarAssinaturas(() => setVersao((v) => v + 1)), [])
+  const { linhas, receitaMensal, pagantes, gratuitas } = listarAssinaturas()
+  const pedidosGratuidade = listarPedidosGratuidade()
+  const [form, setForm] = useState({ email: '', publico: 'comprador' })
   const [msg, setMsg] = useState(null)
-  const [salvando, setSalvando] = useState(false)
 
-  async function salvar(e) {
+  function conceder(e) {
     e.preventDefault()
-    const n = Number(valor.replace(',', '.'))
-    if (!(n >= 0 && n <= 100)) {
-      setMsg({ tipo: 'erro', texto: 'Informe um percentual entre 0 e 100.' })
-      return
-    }
-    setSalvando(true)
-    setMsg(null)
     try {
-      await api.atualizarTaxa(Math.round(n * 100) / 100)
-      await aoSalvar()
-      setMsg({ tipo: 'ok', texto: `Taxa alterada para ${n.toLocaleString('pt-BR')}%. Vale para os próximos pedidos.` })
-    } catch (e) {
-      setMsg({ tipo: 'erro', texto: mensagemDeErro(e) })
-    } finally {
-      setSalvando(false)
+      concederGratuidade({ email: form.email, publico: form.publico })
+      setMsg({ tipo: 'ok', texto: `Gratuidade liberada para ${form.email.trim().toLowerCase()}.` })
+      setForm((f) => ({ ...f, email: '' }))
+    } catch (err) {
+      setMsg({ tipo: 'erro', texto: err.message })
     }
   }
 
   return (
-    <form onSubmit={salvar} className="max-w-md space-y-5">
-      <p>
-        A taxa atual é <span className="etiqueta text-2xl">{taxa.toLocaleString('pt-BR')}%</span>
-      </p>
-      <p className="text-tinta-suave">
-        A nova taxa vale só para pedidos feitos depois da alteração. Pedidos já registrados mantêm a comissão calculada no
-        momento da compra.
-      </p>
-      <Campo
-        rotulo="Nova taxa de comissão (%)"
-        inputMode="decimal"
-        required
-        value={valor}
-        onChange={(e) => setValor(e.target.value)}
-      />
-      {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
-      <Botao type="submit" carregando={salvando}>
-        Salvar taxa
-      </Botao>
-    </form>
+    <div className="space-y-12">
+      <dl className="grid gap-6 sm:grid-cols-3">
+        <div className="border-l-4 border-mar pl-4">
+          <dt className="text-tinta-suave">Receita mensal das assinaturas</dt>
+          <dd className="font-display text-5xl font-black tabular-nums">{formatarMoeda(receitaMensal)}</dd>
+        </div>
+        <div className="border-l-4 border-maracuja pl-4">
+          <dt className="text-tinta-suave">Assinaturas pagas</dt>
+          <dd className="font-display text-5xl font-black tabular-nums">{pagantes}</dd>
+        </div>
+        <div className="border-l-4 border-linha pl-4">
+          <dt className="text-tinta-suave">Gratuidades (baixa renda)</dt>
+          <dd className="font-display text-5xl font-black tabular-nums">{gratuitas}</dd>
+        </div>
+      </dl>
+
+      <form onSubmit={conceder} className="max-w-xl space-y-4">
+        <h2 className="text-3xl font-extrabold">Liberar gratuidade aprovada</h2>
+        <p className="text-tinta-suave">
+          Os pedidos chegam por e-mail em {EMAIL_GRATUIDADE}. Quem acessa esse e-mail confere os dados (NIS no CadÚnico e
+          renda) e repassa à administração o e-mail da conta aprovada. Aqui, a administração libera o plano básico sem custo.
+        </p>
+        <Campo
+          rotulo="E-mail da conta"
+          type="email"
+          required
+          value={form.email}
+          onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+        />
+        <Campo rotulo="Público">
+          <Selecao
+            aria-label="Público"
+            value={form.publico}
+            onChange={(e) => setForm((f) => ({ ...f, publico: e.target.value }))}
+          >
+            <option value="comprador">Comprador – plano {PLANOS.comprador.basico.nome}</option>
+            <option value="vendedor">Vendedor – plano {PLANOS.vendedor.basico.nome}</option>
+          </Selecao>
+        </Campo>
+        {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
+        <Botao type="submit">Liberar gratuidade</Botao>
+      </form>
+
+      <section>
+        <h2 className="text-3xl font-extrabold mb-4">Pedidos enviados por este navegador</h2>
+        {pedidosGratuidade.length === 0 ? (
+          <p className="text-tinta-suave">
+            Nenhum pedido enviado por este navegador ainda (útil para a demonstração; o canal oficial é o e-mail).
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {pedidosGratuidade.map((p) => (
+              <li key={p.id} className="bg-white border-2 border-linha rounded-lg p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <div className="min-w-0">
+                  <p className="font-bold">{p.nome}</p>
+                  <p className="text-sm text-tinta-suave">
+                    {p.email} · {PUBLICOS[p.publico].curto} · renda por pessoa {formatarMoeda(p.rendaPorPessoa)} · {p.beneficio} ·{' '}
+                    {formatarDataHora(p.criado_em)}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                  {p.status === 'em análise' ? (
+                    <>
+                      <Botao tamanho="p" onClick={() => aprovarPedidoGratuidade(p.id)}>
+                        Aprovar gratuidade
+                      </Botao>
+                      <Botao tamanho="p" variante="perigo" onClick={() => recusarPedidoGratuidade(p.id)}>
+                        Recusar
+                      </Botao>
+                    </>
+                  ) : (
+                    <span className={`font-bold ${p.status === 'aprovado' ? 'text-ok' : 'text-alerta'}`}>
+                      {p.status === 'aprovado' ? 'Aprovado' : 'Recusado'}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-sm text-tinta-suave">
+          Aprove só depois que a pessoa responsável pelo e-mail confirmar os dados no CadÚnico.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-3xl font-extrabold mb-4">Assinantes</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[640px]">
+            <thead className="text-sm text-tinta-suave border-b-2 border-linha">
+              <tr>
+                <th className="py-2 font-normal">Pessoa</th>
+                <th className="py-2 font-normal">Público</th>
+                <th className="py-2 font-normal">Plano</th>
+                <th className="py-2 font-normal">Desde</th>
+                <th className="py-2 font-normal text-right">Mensalidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map((l) => (
+                <tr key={`${l.email}-${l.publico}`} className="border-b border-linha">
+                  <td className="py-2.5">
+                    {l.nome || l.email}
+                    {l.nome && <span className="block text-sm text-tinta-suave">{l.email}</span>}
+                  </td>
+                  <td className="py-2.5">{PUBLICOS[l.publico].curto}</td>
+                  <td className="py-2.5">
+                    <strong>{PLANOS[l.publico][l.plano].nome}</strong> <span className="text-sm text-tinta-suave">{l.nivel}</span>
+                    {l.gratuita && <span className="ml-2 etiqueta text-sm">gratuito</span>}
+                  </td>
+                  <td className="py-2.5 text-sm">{formatarDataHora(l.desde)}</td>
+                  <td className="py-2.5 text-right tabular-nums font-bold">{formatarMoeda(l.valorMensal)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
   )
 }
 
@@ -359,15 +463,12 @@ function Taxa({ taxa, aoSalvar }) {
 export default function Admin() {
   const [aba, setAba] = useState('resumo')
   const [pedidos, setPedidos] = useState(null)
-  const [taxa, setTaxa] = useState(null)
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
     try {
-      const [p, t] = await Promise.all([api.todosPedidos(), api.obterTaxa()])
-      setPedidos(p)
-      setTaxa(t)
+      setPedidos(await api.todosPedidos())
     } catch (e) {
       setErro(mensagemDeErro(e))
       setPedidos([])
@@ -382,7 +483,7 @@ export default function Admin() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <TituloPagina titulo="Painel ISAC">Pedidos, lojas e comissões do ISAC Market.</TituloPagina>
+      <TituloPagina titulo="Painel ISAC">Pedidos, lojas e assinaturas do ISAC Market.</TituloPagina>
       <Abas
         ativa={aba}
         aoMudar={setAba}
@@ -391,12 +492,12 @@ export default function Admin() {
           { id: 'pedidos', rotulo: 'Pedidos', contador: pendentes || null },
           { id: 'lojas', rotulo: 'Lojas' },
           { id: 'produtos', rotulo: 'Produtos' },
-          { id: 'taxa', rotulo: 'Taxa de comissão' },
+          { id: 'assinaturas', rotulo: 'Assinaturas' },
         ]}
       />
       <div className="pt-8">
         {erro && <Aviso tipo="erro" className="mb-6">{erro}</Aviso>}
-        {pedidos === null || taxa === null ? (
+        {pedidos === null ? (
           <Carregando />
         ) : (
           <>
@@ -412,7 +513,7 @@ export default function Admin() {
             {aba === 'pedidos' && <Pedidos pedidos={pedidos} filtro={filtro} setFiltro={setFiltro} aoAlterar={carregar} />}
             {aba === 'lojas' && <Lojas />}
             {aba === 'produtos' && <Produtos />}
-            {aba === 'taxa' && <Taxa taxa={taxa} aoSalvar={carregar} />}
+            {aba === 'assinaturas' && <Assinaturas />}
           </>
         )}
       </div>

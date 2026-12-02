@@ -27,10 +27,9 @@ test('busca trata porcentagem como texto e paginação é estável', async (t) =
   await c.anonimo().get('/api/v1/produtos?limite=101').expect(400)
 })
 
-test('taxa inicial e lojas ativas são públicas', async (t) => {
+test('não há rota de comissão e lojas ativas são públicas', async (t) => {
   const c = await criarCenario(t)
-  const tax = await c.anonimo().get('/api/v1/configuracoes/comissao').expect(200)
-  assert.equal(tax.body.data.percentual_comissao, '5.00')
+  await c.anonimo().get('/api/v1/configuracoes/comissao').expect(404)
   const shops = await c.anonimo().get('/api/v1/lojas').expect(200)
   assert.equal(shops.body.data.length, 2)
   assert.equal(JSON.stringify(shops.body).includes('telefone'), false)

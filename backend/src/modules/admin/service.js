@@ -1,5 +1,4 @@
 import { HttpError } from '../../http/errors.js'
-import { parseTaxa } from '../../shared/dinheiro.js'
 import { listOrders as listAllOrders } from '../pedidos/service.js'
 import { confirmOrder } from '../pedidos/transicoes.js'
 import * as repository from './repository.js'
@@ -24,11 +23,6 @@ export async function updateProduct(db, id, active, version) {
   const exists = await repository.productExists(db, id)
   throw new HttpError(exists ? 409 : 404, exists ? 'VERSAO_DESATUALIZADA' : 'NAO_ENCONTRADO',
     exists ? 'Produto alterado por outra operação.' : 'Produto não encontrado.')
-}
-
-export async function updateCommission(db, rate) {
-  try { parseTaxa(rate) } catch { throw new HttpError(400, 'ENTRADA_INVALIDA', 'Taxa inválida.') }
-  return repository.updateCommission(db, rate)
 }
 
 const TIME_ZONE = 'America/Recife'

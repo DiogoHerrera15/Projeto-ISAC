@@ -10,7 +10,7 @@ async function pedidoComDuasLojas(c) {
   return body.data.id
 }
 
-test('cliente vê o próprio pedido completo com a divisão entre lojas e ISAC', async (t) => {
+test('cliente vê o próprio pedido completo, sem comissão', async (t) => {
   const c = await criarCenario(t)
   const id = await pedidoComDuasLojas(c)
   const { body } = await c.como('cliente').get(`/api/v1/pedidos/${id}`).expect(200)
@@ -18,12 +18,10 @@ test('cliente vê o próprio pedido completo com a divisão entre lojas e ISAC',
   assert.equal(body.data.status, 'pendente')
   assert.equal(body.data.itens.length, 2)
   assert.equal(body.data.valor_total, '150.00')
-  assert.equal(body.data.comissao_isac, '7.50')
-  assert.equal(body.data.valor_vendedores, '142.50')
+  assert.equal('comissao_isac' in body.data, false)
   const itemA = body.data.itens.find((i) => i.loja.id === c.ids.lojaA)
   assert.equal(itemA.subtotal, '100.00')
-  assert.equal(itemA.valor_comissao, '5.00')
-  assert.equal(itemA.valor_vendedor, '95.00')
+  assert.equal('valor_comissao' in itemA, false)
 })
 
 test('vendedora vê só os itens da sua loja, com totais e contato do cliente', async (t) => {
@@ -33,8 +31,6 @@ test('vendedora vê só os itens da sua loja, com totais e contato do cliente', 
   assert.equal(a.body.data.visao, 'vendedor')
   assert.deepEqual(a.body.data.itens.map((i) => i.nome_produto), ['Produto A'])
   assert.equal(a.body.data.valor_total, '100.00')
-  assert.equal(a.body.data.comissao_isac, '5.00')
-  assert.equal(a.body.data.valor_vendedores, '95.00')
   assert.equal(a.body.data.cliente.telefone, '81999999999')
   const b = await c.como('vendedorB').get(`/api/v1/pedidos/${id}`).expect(200)
   assert.deepEqual(b.body.data.itens.map((i) => i.nome_produto), ['Produto B'])

@@ -1,11 +1,11 @@
 // Modo demonstração: mesma interface do backendApi, mas os dados ficam no
-// localStorage do navegador. Reproduz as regras do banco (comissão calculada
+// localStorage do navegador. Reproduz as regras do banco (preços gravados
 // na finalização, estoque reservado, cancelamento devolve estoque, permissões
 // do administrador) para que o fluxo possa ser apresentado sem servidor.
 import { criarBaseDemo } from './demoSeed'
 import { montarRelatorio } from './relatorio'
 
-const CHAVE_DB = 'isac-market-demo-db-v1'
+const CHAVE_DB = 'isac-market-demo-db-v3' // v3: modelo sem campos de comissão
 const CHAVE_SESSAO = 'isac-market-demo-sessao'
 
 let cache = null
@@ -237,17 +237,6 @@ export const demoApi = {
     return { ...loja, total_produtos: db().produtos.filter((p) => p.loja_id === id && p.ativo).length }
   },
 
-  async obterTaxa() {
-    return db().configuracoes.percentual_comissao
-  },
-
-  async atualizarTaxa(percentual) {
-    await espera()
-    if (!ehAdmin()) throw new Error('Somente um administrador pode alterar a taxa.')
-    db().configuracoes.percentual_comissao = Number(percentual)
-    salvar()
-  },
-
   // ---------- Carrinho ----------
   async listarCarrinho(clienteId) {
     const base = db()
@@ -277,7 +266,6 @@ export const demoApi = {
     await espera(400)
     const cliente = usuarioAtual().id
     const base = db()
-    const taxa = base.configuracoes.percentual_comissao
     const linhas = base.carrinho_itens.filter((c) => c.cliente_id === cliente)
     if (!linhas.length) throw new Error('O carrinho esta vazio.')
 
@@ -290,11 +278,9 @@ export const demoApi = {
 
     const pedidoId = uid()
     let total = 0
-    let comissao = 0
     linhas.forEach((c, n) => {
       const p = base.produtos.find((x) => x.id === c.produto_id)
       const subtotal = centavos(p.preco * c.quantidade)
-      const vc = centavos((subtotal * taxa) / 100)
       base.pedido_itens.push({
         id: `${pedidoId}-${n}`,
         pedido_id: pedidoId,
@@ -304,21 +290,15 @@ export const demoApi = {
         quantidade: c.quantidade,
         preco_unitario: p.preco,
         subtotal,
-        percentual_comissao: taxa,
-        valor_comissao: vc,
-        valor_vendedor: centavos(subtotal - vc),
       })
       p.estoque -= c.quantidade
       total += subtotal
-      comissao += vc
     })
     base.pedidos.push({
       id: pedidoId,
       cliente_id: cliente,
       status: 'pendente',
       valor_total: centavos(total),
-      comissao_isac: centavos(comissao),
-      valor_vendedores: centavos(total - comissao),
       criado_em: agora(),
       confirmado_em: null,
     })
@@ -354,8 +334,6 @@ export const demoApi = {
       ...pedido,
       itens,
       valor_total: soma('subtotal'),
-      comissao_isac: soma('valor_comissao'),
-      valor_vendedores: soma('valor_vendedor'),
       visao: 'vendedor',
     }
   },
@@ -482,8 +460,6 @@ export const demoApi = {
           produto_nome: i.nome_produto,
           quantidade: i.quantidade,
           subtotal: i.subtotal,
-          valor_comissao: i.valor_comissao,
-          valor_vendedor: i.valor_vendedor,
         }
       })
       .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
