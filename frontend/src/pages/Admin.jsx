@@ -10,10 +10,13 @@ import {
   PUBLICOS,
   aoMudarAssinaturas,
   aprovarPedidoGratuidade,
+  aprovarPedidoPlano,
   concederGratuidade,
   listarAssinaturas,
   listarPedidosGratuidade,
+  listarPedidosPlano,
   recusarPedidoGratuidade,
+  recusarPedidoPlano,
 } from '../services/assinaturas'
 import { ItensDoPedido } from './MeusPedidos'
 import { Abas, Aviso, Botao, Campo, Carregando, Selecao, TituloPagina, Vazio } from '../components/ui'
@@ -321,6 +324,8 @@ function Assinaturas() {
   useEffect(() => aoMudarAssinaturas(() => setVersao((v) => v + 1)), [])
   const { linhas, receitaMensal, pagantes, gratuitas } = listarAssinaturas()
   const pedidosGratuidade = listarPedidosGratuidade()
+  const pedidosPlano = listarPedidosPlano()
+  const planosEmAnalise = pedidosPlano.filter((p) => p.status === 'em análise').length
   const [form, setForm] = useState({ email: '', publico: 'comprador' })
   const [msg, setMsg] = useState(null)
 
@@ -351,6 +356,47 @@ function Assinaturas() {
           <dd className="font-display text-5xl font-black tabular-nums">{gratuitas}</dd>
         </div>
       </dl>
+
+      <section>
+        <h2 className="text-3xl font-extrabold mb-4">
+          Pedidos de plano {planosEmAnalise > 0 && <span className="etiqueta text-lg align-middle">{planosEmAnalise} em análise</span>}
+        </h2>
+        {pedidosPlano.length === 0 ? (
+          <p className="text-tinta-suave">Nenhum pedido de plano ainda. Os pedidos feitos em “Planos” aparecem aqui para aprovação.</p>
+        ) : (
+          <ul className="space-y-3">
+            {pedidosPlano.map((p) => (
+              <li key={p.id} className="bg-white border-2 border-linha rounded-lg p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <div className="min-w-0">
+                  <p className="font-bold">
+                    {p.nome || p.email} pediu o plano {PLANOS[p.publico][p.plano].nome}
+                  </p>
+                  <p className="text-sm text-tinta-suave">
+                    {p.email} · {PUBLICOS[p.publico].curto} · {PLANOS[p.publico][p.plano].nivel} ·{' '}
+                    {formatarMoeda(PLANOS[p.publico][p.plano].preco)}/mês · {formatarDataHora(p.criado_em)}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                  {p.status === 'em análise' ? (
+                    <>
+                      <Botao tamanho="p" onClick={() => aprovarPedidoPlano(p.id)}>
+                        Aprovar plano
+                      </Botao>
+                      <Botao tamanho="p" variante="perigo" onClick={() => recusarPedidoPlano(p.id)}>
+                        Recusar
+                      </Botao>
+                    </>
+                  ) : (
+                    <span className={`font-bold ${p.status === 'aprovado' ? 'text-ok' : 'text-alerta'}`}>
+                      {p.status === 'aprovado' ? 'Aprovado' : 'Recusado'}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <form onSubmit={conceder} className="max-w-xl space-y-4">
         <h2 className="text-3xl font-extrabold">Liberar gratuidade aprovada</h2>

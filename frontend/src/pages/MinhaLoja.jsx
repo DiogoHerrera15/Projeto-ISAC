@@ -44,7 +44,7 @@ function AbrirLoja({ aoCriar }) {
           para combinar a entrega.
         </p>
         <p className="mt-4 text-tinta-suave">
-          Sem comissão: você fica com 100% do valor de cada venda. Para publicar produtos, assine o plano{' '}
+          Sem comissão: você fica com 100% do valor de cada venda. Para publicar produtos, peça o plano{' '}
           {PLANOS.vendedor.basico.nome} ({formatarMoeda(PLANOS.vendedor.basico.preco)}/mês) ou o{' '}
           {PLANOS.vendedor.avancado.nome} ({formatarMoeda(PLANOS.vendedor.avancado.preco)}/mês).{' '}
           <Link to="/planos?para=vendedor" className="font-bold text-mar underline">Ver planos</Link>
@@ -307,7 +307,7 @@ function AbaProdutos({ loja }) {
       </div>
       {!plano && (
         <Aviso tipo="atencao" className="mb-6">
-          Para publicar produtos, assine um plano de vendedor.{' '}
+          Para publicar produtos, peça um plano de vendedor; ele vale depois da aprovação da administração.{' '}
           <Link to="/planos?para=vendedor" className="font-bold underline">Ver planos</Link> ·{' '}
           <Link to="/planos/gratuidade?para=vendedor" className="font-bold underline">Pedir gratuidade</Link>
         </Aviso>

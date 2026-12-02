@@ -3,11 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useAssinatura } from '../lib/useAssinatura'
 import { formatarData, formatarMoeda } from '../lib/format'
-import { PLANOS, PUBLICOS, assinar, cancelarAssinatura } from '../services/assinaturas'
+import { PLANOS, PUBLICOS, cancelarAssinatura, pedidoPlanoDe, solicitarPlano } from '../services/assinaturas'
 import { Aviso, Botao, BotaoLink, TituloPagina } from '../components/ui'
 
-function CartaoPlano({ publico, id, plano, atual, aoAssinar, enviando }) {
+function CartaoPlano({ publico, id, plano, atual, pedido, aoAssinar, enviando }) {
   const ehAtual = atual?.plano === id
+  const emAnalise = pedido?.status === 'em análise' && pedido.plano === id
   const avancado = id === 'avancado'
   return (
     <article
@@ -36,6 +37,10 @@ function CartaoPlano({ publico, id, plano, atual, aoAssinar, enviando }) {
         <p className={`mt-8 rounded-md px-4 py-3 font-bold text-center ${avancado ? 'bg-white/15' : 'bg-ok-claro text-ok'}`}>
           {atual.gratuita ? 'Seu plano atual (gratuito)' : 'Seu plano atual'}
         </p>
+      ) : emAnalise ? (
+        <p className={`mt-8 rounded-md px-4 py-3 font-bold text-center ${avancado ? 'bg-white/15' : 'bg-maracuja/20 text-tinta'}`}>
+          Pedido em análise pelo ISAC
+        </p>
       ) : (
         <Botao
           tamanho="g"
@@ -44,7 +49,7 @@ function CartaoPlano({ publico, id, plano, atual, aoAssinar, enviando }) {
           carregando={enviando === id}
           onClick={() => aoAssinar(id)}
         >
-          {atual ? `Mudar para ${plano.nome}` : `Assinar ${plano.nome}`}
+          {atual ? `Pedir mudança para ${plano.nome}` : `Pedir plano ${plano.nome}`}
         </Botao>
       )}
     </article>
@@ -56,6 +61,7 @@ export default function Planos() {
   const publico = params.get('para') === 'vendedor' ? 'vendedor' : 'comprador'
   const { usuario, perfil } = useAuth()
   const atual = useAssinatura(publico)
+  const pedido = usuario ? pedidoPlanoDe(usuario.email, publico) : null
   const navegar = useNavigate()
   const [enviando, setEnviando] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -67,10 +73,13 @@ export default function Planos() {
     }
     setEnviando(plano)
     setMsg(null)
-    await new Promise((r) => setTimeout(r, 500)) // pagamento simulado
-    assinar({ email: usuario.email, nome: perfil?.nome, publico, plano })
+    await new Promise((r) => setTimeout(r, 500))
+    solicitarPlano({ email: usuario.email, nome: perfil?.nome, publico, plano })
     setEnviando(null)
-    setMsg({ tipo: 'ok', texto: `Assinatura do plano ${PLANOS[publico][plano].nome} ativada. Pagamento simulado: nada foi cobrado.` })
+    setMsg({
+      tipo: 'info',
+      texto: `Pedido do plano ${PLANOS[publico][plano].nome} enviado. Ele passa a valer quando a administração do ISAC aprovar.`,
+    })
   }
 
   function aoCancelar() {
@@ -102,6 +111,12 @@ export default function Planos() {
         ))}
       </div>
 
+      {!msg && pedido?.status === 'recusado' && (
+        <Aviso tipo="erro" className="mb-8">
+          Seu último pedido de plano ({PLANOS[publico][pedido.plano].nome}) foi recusado pela administração. Você pode fazer um novo pedido.
+        </Aviso>
+      )}
+
       {msg && (
         <Aviso tipo={msg.tipo} className="mb-8">
           {msg.texto}{' '}
@@ -116,7 +131,7 @@ export default function Planos() {
 
       <div className="grid gap-8 md:grid-cols-2 pt-4">
         {Object.entries(PLANOS[publico]).map(([id, plano]) => (
-          <CartaoPlano key={id} publico={publico} id={id} plano={plano} atual={atual} aoAssinar={aoAssinar} enviando={enviando} />
+          <CartaoPlano key={id} publico={publico} id={id} plano={plano} atual={atual} pedido={pedido} aoAssinar={aoAssinar} enviando={enviando} />
         ))}
       </div>
 
@@ -143,7 +158,7 @@ export default function Planos() {
       </section>
 
       <p className="mt-8 text-sm text-tinta-suave">
-        Valores ilustrativos, sujeitos à definição do ISAC. Nesta versão o pagamento é simulado e nenhum valor é cobrado.
+        Valores ilustrativos, sujeitos à definição do ISAC. Todo plano precisa ser aprovado pela administração. Nesta versão o pagamento é simulado e nenhum valor é cobrado.
       </p>
     </div>
   )

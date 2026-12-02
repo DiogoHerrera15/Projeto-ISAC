@@ -192,7 +192,7 @@ export default function Carrinho() {
           </p>
           {semPlano && (
             <Aviso tipo="atencao" className="mt-4">
-              Para finalizar pedidos, assine um plano de comprador a partir de {formatarMoeda(PLANOS.comprador.basico.preco)}/mês, ou{' '}
+              Para finalizar pedidos, peça um plano de comprador (a administração aprova) a partir de {formatarMoeda(PLANOS.comprador.basico.preco)}/mês, ou{' '}
               <Link to="/planos/gratuidade?para=comprador" className="font-bold underline">
                 peça a gratuidade
               </Link>{' '}

@@ -4,6 +4,8 @@
 // paga uma mensalidade fixa (plano Básico ou Avançado). Pessoas de baixa renda
 // podem pedir a gratuidade pelo formulário em /planos/gratuidade; a equipe do
 // ISAC confere os dados e concede o plano gratuito no Painel ISAC.
+// Nenhum plano vale por conta própria: o cliente solicita e a administração
+// aprova no Painel ISAC (aba Assinaturas).
 //
 // Nesta versão as assinaturas ficam salvas no navegador (localStorage), sem
 // alterar o banco de dados. O pagamento é simulado: nada é cobrado.
@@ -135,7 +137,58 @@ export function assinaturaDe(email, publico) {
   return { ...a, publico, ...plano, gratuita: a.origem === 'gratuidade', valorMensal: a.origem === 'gratuidade' ? 0 : plano.preco }
 }
 
-/** Assina (ou troca de plano). Pagamento simulado. */
+// ---------- Pedidos de plano (o cliente pede, a administração aprova) ----------
+
+/** O cliente pede um plano; ele só vale depois que a administração aprovar no Painel ISAC. */
+export function solicitarPlano({ email, nome, publico, plano }) {
+  if (!PLANOS[publico]?.[plano]) throw new Error('Plano inválido.')
+  const b = base()
+  b.pedidosPlano ||= []
+  const k = chave(email)
+  // Um pedido em análise por pessoa e público: o novo substitui o anterior.
+  b.pedidosPlano = b.pedidosPlano.filter((p) => !(p.email === k && p.publico === publico && p.status === 'em análise'))
+  b.pedidosPlano.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    email: k,
+    nome: nome || b.nomes[k] || '',
+    publico,
+    plano,
+    criado_em: new Date().toISOString(),
+    status: 'em análise',
+  })
+  salvar()
+}
+
+export function listarPedidosPlano() {
+  return [...(base().pedidosPlano || [])]
+}
+
+/** Último pedido da pessoa num público que ainda interessa a ela (em análise ou recusado). */
+export function pedidoPlanoDe(email, publico) {
+  const k = chave(email)
+  const ultimo = (base().pedidosPlano || []).find((p) => p.email === k && p.publico === publico)
+  return ultimo && ultimo.status !== 'aprovado' ? ultimo : null
+}
+
+/** A administração aprova: o plano pedido passa a valer (pagamento simulado). */
+export function aprovarPedidoPlano(id) {
+  const p = base().pedidosPlano?.find((x) => x.id === id)
+  if (!p || p.status !== 'em análise') return
+  assinar({ email: p.email, nome: p.nome, publico: p.publico, plano: p.plano })
+  p.status = 'aprovado'
+  p.decidido_em = new Date().toISOString()
+  salvar()
+}
+
+export function recusarPedidoPlano(id) {
+  const p = base().pedidosPlano?.find((x) => x.id === id)
+  if (!p || p.status !== 'em análise') return
+  p.status = 'recusado'
+  p.decidido_em = new Date().toISOString()
+  salvar()
+}
+
+/** Assina (ou troca de plano) direto. Uso interno da aprovação; pagamento simulado. */
 export function assinar({ email, nome, publico, plano }) {
   if (!PLANOS[publico]?.[plano]) throw new Error('Plano inválido.')
   const b = base()
