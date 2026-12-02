@@ -2,7 +2,7 @@
 
 **Duração sugerida: 4 a 5 minutos, incluindo a demonstração.**
 
-Use a [apresentação visual](PITCH_ISAC_MARKET.html) como apoio. Prepare o modo demonstração com dados fictícios conforme o [roteiro técnico](ROTEIRO_APRESENTACAO.md).
+Use a [apresentação visual](PITCH_ISAC_MARKET.html) como apoio. Prepare o modo demonstração com dados fictícios conforme o [roteiro técnico](ROTEIRO_APRESENTACAO.md). Confira se o cliente tem um plano ativo para concluir o pedido. Para demonstrar a publicação de produtos, confira também o plano da vendedora.
 
 ## 1. Abertura e proposta · 45 segundos
 
@@ -22,22 +22,22 @@ Use a [apresentação visual](PITCH_ISAC_MARKET.html) como apoio. Prepare o modo
 >
 > No detalhe do pedido, eu consigo ver os produtos e acompanhar o status da compra. Cada vendedor acompanha os itens da própria loja. Para a Lúcia, isso significa ter um lugar para divulgar os doces e consultar os pedidos que recebe. Para o cliente, significa poder descobrir lojas da comunidade e comprar de mais de uma delas pelo mesmo catálogo.
 
-## 3. Comissão e painel do ISAC · 1 minuto e 30 segundos
+## 3. Assinaturas e painel do ISAC · 1 minuto e 30 segundos
 
-**Na tela:** mostre a divisão de R$ 50 no slide. Depois, abra o painel administrativo e confirme o mesmo pedido da demonstração.
+**Na tela:** mostre o exemplo de R$ 50 e abra **Ver planos**. Depois, confirme o pedido de forma simulada e mostre as abas **Resumo** e **Assinaturas** do Painel ISAC.
 
-> E onde entra o ISAC? Na proposta, uma parte de cada venda confirmada é destinada à instituição. Numa venda de **R$ 50**, por exemplo, uma comissão de **5%** corresponderia a **R$ 2,50 para o ISAC** e **R$ 47,50 para quem vendeu**.
+> Numa venda de **R$ 50**, os **R$ 50 ficam com quem vendeu**. A receita proposta para o ISAC vem das **assinaturas mensais**, com planos Básico e Avançado para compradores e vendedores. Famílias de baixa renda que atendem aos critérios podem solicitar gratuidade.
 >
-> Vou confirmar o pedido no painel. Nesta versão, a confirmação do pagamento é simulada. Repare que, depois de confirmar, a venda passa a aparecer nos totais. A administração consegue consultar o que foi vendido e quanto foi registrado em comissões.
+> Vou confirmar o pedido no painel. Nesta versão, a confirmação do pagamento é simulada. Depois de confirmar, a venda aparece no relatório. Na aba Assinaturas, a administração pode acompanhar os planos ativos e liberar gratuidades já aprovadas.
 >
-> Os 5% servem para ilustrar o modelo. A taxa precisa fazer sentido para o ISAC e para os vendedores que vão usar a plataforma.
+> As assinaturas também são simuladas no protótipo. Os valores dos planos são ilustrativos e serão avaliados com o ISAC e com quem usa a plataforma.
 
 ## 4. Próximo passo · 45 segundos
 
 **Na tela:** slide do piloto no Cabo.
 
-> Com esse protótipo, já conseguimos demonstrar como uma compra de produtos locais pode gerar receita para o ISAC. O próximo passo que propomos é fazer um **piloto com um pequeno grupo de vendedores do Cabo**.
+> Com esse protótipo, já conseguimos demonstrar como o comércio local pode ganhar visibilidade e como os planos podem apoiar as atividades do ISAC. O próximo passo que propomos é fazer um **piloto com um pequeno grupo de vendedores do Cabo**.
 >
-> Nesse piloto, queremos observar se os vendedores conseguem publicar seus produtos com facilidade, se os clientes conseguem concluir um pedido e se a comissão é viável para quem participa.
+> Nesse piloto, queremos observar se os vendedores conseguem publicar seus produtos com facilidade, se os clientes conseguem concluir um pedido e se os planos e a gratuidade atendem a quem participa.
 >
-> Queremos ajudar mais pessoas a encontrar e comprar de quem já vende no Cabo e fazer com que essas vendas também possam apoiar as atividades do ISAC.
+> Queremos ajudar mais pessoas a encontrar e comprar de quem já vende no Cabo e testar um modelo de assinaturas que possa apoiar as atividades do ISAC.
